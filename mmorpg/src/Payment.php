@@ -39,6 +39,7 @@ function invoice_expire(): void
 function invoice_create(int $pid, string $pkg): array
 {
     if (!isset(GEM_PACKS[$pkg])) throw new GameError('Paket topilmadi.');
+    if (!cfg('payment.card_number')) throw new GameError('Karta orqali to\'lov hali sozlanmagan.');
     invoice_expire();
     return tx(function () use ($pid, $pkg) {
         q("UPDATE invoices SET status='cancelled' WHERE player_id=? AND status='pending' AND method='card'", [$pid]);

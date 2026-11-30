@@ -1,12 +1,16 @@
 # 🌑 Soyalar Dunyosi — Telegram MMORPG (PHP + SQLite + WebApp)
 
-## 🚀 O'rnatish (bir marta)
-1. `mmorpg/` papkasini hostingga yuklang (HTTPS bo'lishi shart, PHP 7.4+, `pdo_sqlite`, `curl`, `zip`).
-2. `config.example.php` → `config.php` nusxa oling va to'ldiring (token, admin ID, `base_url`, karta, kalitlar).
-3. `data/` papkasiga yozish huquqi bering (`chmod 775 data`).
-4. Brauzerda oching: `https://sayt.uz/mmorpg/install.php?key=ADMIN_KEY`
-   Shu bilan webhook, baza, komandalar va **🎮 O'yin** menyu tugmasi o'rnatiladi.
-5. Botga `/start` yuboring.
+## 🚀 O'rnatish: 3 qadam
+1. `mmorpg.zip` ni hostingga yuklab oching. Sayt HTTPS bo'lishi kerak.
+2. `mmorpg/config.php` ichiga faqat **bot token** va **admin ID** ni yozing.
+3. Brauzerda `https://saytingiz.uz/mmorpg/` manzilini bir marta oching.
+
+Shundan keyin hammasi avtomatik sozlanadi: baza, webhook, maxfiy kalitlar, 🎮 WebApp menyu tugmasi. Botdan sizga «✅ Bot ishga tushdi» xabari keladi.
+
+Donat uchun botning o'zida:
+- `/karta 9860123412341234 Ism Familiya` yuborasiz, karta saqlanadi.
+- Botni Humobot xabarlari tushadigan kanal yoki guruhga **admin** qilib qo'shasiz, u o'zi ulanadi.
+- `/sozlamalar` boshqa botlaringiz uchun HTTP to'lov havolasini ko'rsatadi.
 
 ## 🔄 /yangilash
 Admin botga `/yangilash` yuborsa:
@@ -18,7 +22,7 @@ Admin botga `/yangilash` yuborsa:
 6. Ochiq turgan WebApp'lar yangi versiyani ko'rib o'zi qayta yuklanadi.
 
 Yangi versiya chiqarish: kodni o'zgartiring → `version.txt` raqamini oshiring → `changelog.txt` boshiga yangiliklarni yozing → GitHub'ga push → botga `/yangilash`.
-Repo private bo'lsa `config.php` ichida `update.github_token` ga GitHub token kiriting.
+Kod avtomatik ravishda `davauzb/Botphp` repodan olinadi. Boshqa branch'dan olish uchun: `/yangilash branch-nomi`.
 
 ## 💳 Avtomatik donat
 O'yinchi paket tanlaydi va unga **noyob summa** beriladi (masalan 10 000 emas, 10 437 so'm). Pul kartangizga tushganda bot shu summa orqali kim to'laganini aniqlaydi va kristallarni avtomatik qo'shadi.

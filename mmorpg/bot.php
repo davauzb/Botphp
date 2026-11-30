@@ -21,6 +21,9 @@ function handle_update(array $u): void
     // ⭐ Stars to'lovlari
     if (isset($u['pre_checkout_query'])) { stars_precheckout($u['pre_checkout_query']); return; }
 
+    // 🔗 Bot kanal/guruhga admin qilib qo'shilsa — to'lov kanali sifatida avtomatik ulanadi
+    if (isset($u['my_chat_member'])) { on_my_chat_member($u['my_chat_member']); return; }
+
     // 💳 Humobot xabarlari keladigan kanal/guruh
     $listen = (int)cfg('payment.listen_chat_id', 0);
     $post = $u['channel_post'] ?? $u['message'] ?? $u['edited_channel_post'] ?? null;
@@ -50,6 +53,9 @@ function handle_update(array $u): void
     if (is_admin($uid) && admin_command($uid, $cmd, $arg)) return;
 
     $p = player_touch($m['from'] + ['start_param' => $cmd === '/start' ? $arg : '']);
+    if (is_admin($uid) && $cmd === '/start' && (!cfg('payment.card_number') || !cfg('payment.listen_chat_id'))) {
+        tg_send($uid, "👑 Siz adminsiz.\n\n" . admin_setup_hint());
+    }
     if ($cmd === '/yordam') {
         tg_send($uid, help_text(), kb_webapp());
         return;
@@ -86,11 +92,30 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             tg_send($uid, "⏳ GitHub'dan yangi kod yuklanmoqda...");
             respond_early();
             try {
-                $r = updater_run($uid);
+                $r = updater_run($uid, trim($arg));
                 tg_send($uid, "📦 {$r['written']} ta fayl yangilandi" . ($r['changed'] ? ":\n<code>" . htmlspecialchars(implode("\n", $r['changed'])) . '</code>' : ' (o\'zgarish yo\'q)') . "\n⚙️ Menyular va baza yangilanmoqda...");
             } catch (Throwable $e) {
                 tg_send($uid, '❌ Xato: ' . htmlspecialchars($e->getMessage()));
             }
+            return true;
+        case '/karta': // /karta 9860123412341234 Ism Familiya
+            if (!preg_match('/^([\d\s]{16,23})\s*(.*)$/u', $arg, $mm)) { tg_send($uid, "Format: <code>/karta 9860123412341234 Ism Familiya</code>"); return true; }
+            $num = trim(chunk_split(preg_replace('/\D/', '', $mm[1]), 4, ' '));
+            meta_set('card_number', $num);
+            meta_set('card_holder', trim($mm[2]));
+            tg_send($uid, "✅ Karta saqlandi: <code>$num</code> " . htmlspecialchars(trim($mm[2])) . "\n\n" . admin_setup_hint());
+            return true;
+        case '/stars':
+            meta_set('stars', cfg('payment.stars_enabled') ? '0' : '1');
+            tg_send($uid, '⭐ Telegram Stars: ' . (cfg('payment.stars_enabled') ? '✅ yoqildi' : '❌ o\'chirildi'));
+            return true;
+        case '/kanaluzish':
+            meta_set('listen_chat_id', 0);
+            tg_send($uid, "To'lov kanali uzildi. Yangisini ulash uchun botni kanalga admin qilib qo'shing.");
+            return true;
+        case '/sozlamalar':
+            $pay = rtrim((string)cfg('base_url'), '/') . '/pay.php?secret=' . cfg('payment.secret');
+            tg_send($uid, admin_setup_hint() . "\n\n🔗 <b>HTTP to'lov manzili</b> (boshqa botlaringiz uchun):\n<code>$pay</code>\nPOST <code>text</code>=Humobot xabari yoki <code>amount</code>=summa\n\n🌐 " . cfg('base_url') . "\n📦 Versiya: " . app_version());
             return true;
         case '/menyu': // faqat menyularni qayta o'rnatish (kod yuklamasdan)
             $r = tg_sync_menus();
@@ -127,8 +152,24 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             tg_send($uid, "📣 Yuborildi: ✅ {$r['ok']} · 🚫 {$r['fail']}");
             return true;
         case '/admin':
-            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
+            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
             return true;
     }
     return false;
+}
+
+function on_my_chat_member(array $cm): void
+{
+    $chat = $cm['chat'];
+    $by = (int)($cm['from']['id'] ?? 0);
+    $status = $cm['new_chat_member']['status'] ?? '';
+    if (!in_array($chat['type'], ['channel', 'supergroup', 'group'], true) || !is_admin($by)) return;
+    $title = htmlspecialchars($chat['title'] ?? (string)$chat['id']);
+    if (in_array($status, ['administrator', 'member'], true)) {
+        meta_set('listen_chat_id', (int)$chat['id']);
+        tg_send($by, "✅ <b>$title</b> to'lov kanali sifatida ulandi.\nEndi shu yerga tushgan Humobot xabarlari avtomatik tekshiriladi.\n\n" . admin_setup_hint());
+    } elseif ((int)cfg('payment.listen_chat_id') === (int)$chat['id']) {
+        meta_set('listen_chat_id', 0);
+        tg_send($by, "⚠️ Bot <b>$title</b> dan chiqarildi — to'lov kanali uzildi.");
+    }
 }

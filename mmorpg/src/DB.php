@@ -51,6 +51,11 @@ function meta_set(string $k, $v): void
     q('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', [$k, (string)$v]);
 }
 
+function meta_delete(string $k): void
+{
+    q('DELETE FROM meta WHERE k=?', [$k]);
+}
+
 function db_migrations(): array
 {
     return [

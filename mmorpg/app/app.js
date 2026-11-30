@@ -424,8 +424,8 @@ async function vDonate() {
   if (r.invoice && r.invoice.status === 'pending') return vInvoice(r.invoice);
   view.innerHTML = `<h2>💎 Kristall sotib olish</h2>
     <p class="muted" style="margin-top:-6px">To'lov avtomatik tekshiriladi va kristallar darhol qo'shiladi.</p>
-    <h3>💳 Karta orqali (HUMO / UZCARD)</h3>
-    <div class="grid2">${r.packs.map(p => `<div class="pack" data-card="${p.id}"><b>💎 ${fmt(p.gems)}</b><div class="p">${fmt(p.sum)} so'm</div></div>`).join('')}</div>
+    ${r.card === false ? '' : `<h3>💳 Karta orqali (HUMO / UZCARD)</h3>
+    <div class="grid2">${r.packs.map(p => `<div class="pack" data-card="${p.id}"><b>💎 ${fmt(p.gems)}</b><div class="p">${fmt(p.sum)} so'm</div></div>`).join('')}</div>`}
     ${r.stars ? `<h3 style="margin-top:16px">⭐ Telegram Stars</h3><div class="grid2">${r.packs.map(p => `<div class="pack" data-stars="${p.id}" style="background:linear-gradient(180deg,#3a2c0a,#1f1706);border-color:#6b5414"><b style="color:var(--gold)">💎 ${fmt(p.gems)}</b><div class="p">⭐ ${fmt(p.stars)}</div></div>`).join('')}</div>` : ''}`;
   view.querySelectorAll('[data-card]').forEach(b => b.onclick = async () => { const x = await api('donate_card', { pkg: b.dataset.card }); vInvoice(x.invoice); });
   view.querySelectorAll('[data-stars]').forEach(b => b.onclick = async () => {

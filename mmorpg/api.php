@@ -93,7 +93,7 @@ try {
         case 'donate':
             $packs = [];
             foreach (GEM_PACKS as $k => $v) $packs[] = ['id' => $k] + $v;
-            $res = ['packs' => $packs, 'invoice' => invoice_current($pid), 'stars' => (bool)cfg('payment.stars_enabled', true)];
+            $res = ['packs' => $packs, 'invoice' => invoice_current($pid), 'stars' => (bool)cfg('payment.stars_enabled', true), 'card' => (bool)cfg('payment.card_number')];
             break;
         case 'donate_card':
             $res = ['invoice' => invoice_create($pid, (string)$d['pkg'])];

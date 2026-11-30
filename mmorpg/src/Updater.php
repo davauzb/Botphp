@@ -7,10 +7,26 @@
 
 const UPDATE_PROTECTED = ['config.php', 'data/'];
 
-function updater_run(int $chatId): array
+function updater_run(int $chatId, string $branchArg = ''): array
 {
     $repo = cfg('update.repo');
-    $branch = cfg('update.branch', 'main');
+    if ($branchArg !== '') meta_set('update_branch', $branchArg);
+    $branch = $branchArg !== '' ? $branchArg : (string)cfg('update.branch', '');
+    // Branch ko'rsatilmagan bo'lsa: avval asosiy branch, unda o'yin bo'lmasa — o'yin yozilgan branch
+    $candidates = $branch !== '' ? [$branch] : ['', 'claude/zen-feynman-l4hgre'];
+    $lastErr = null;
+    foreach ($candidates as $b) {
+        try {
+            return updater_from_branch($chatId, $repo, $b);
+        } catch (RuntimeException $e) {
+            $lastErr = $e;
+        }
+    }
+    throw $lastErr;
+}
+
+function updater_from_branch(int $chatId, string $repo, string $branch): array
+{
     $subdir = trim((string)cfg('update.subdir', ''), '/');
     if (!class_exists('ZipArchive')) throw new RuntimeException('PHP zip kengaytmasi o\'rnatilmagan.');
 
@@ -20,7 +36,7 @@ function updater_run(int $chatId): array
 
     $headers = ['User-Agent: botphp-updater', 'Accept: application/vnd.github+json'];
     if ($tok = cfg('update.github_token')) $headers[] = 'Authorization: Bearer ' . $tok;
-    $ch = curl_init("https://api.github.com/repos/$repo/zipball/" . rawurlencode($branch));
+    $ch = curl_init("https://api.github.com/repos/$repo/zipball" . ($branch !== '' ? '/' . str_replace('%2F', '/', rawurlencode($branch)) : ''));
     $fp = fopen($zipFile, 'wb');
     curl_setopt_array($ch, [CURLOPT_FILE => $fp, CURLOPT_FOLLOWLOCATION => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 120]);
     curl_exec($ch);
@@ -78,7 +94,8 @@ function updater_apply_zip(string $zipFile, string $subdir): array
 function post_update(int $chatId, bool $broadcast = true): void
 {
     db(); // migratsiyalar avtomatik
-    $sync = tg_sync_menus();
+    $inst = auto_install(); // webhook + menyular qayta o'rnatiladi
+    $sync = ['menu' => ['ok' => $inst['ok']]];
     $ver = app_version();
     $prev = meta_get('version', '—');
     meta_set('version', $ver);
@@ -121,4 +138,42 @@ function broadcast(string $text, array $extra = []): array
         }
     }
     return ['ok' => $ok, 'fail' => $fail];
+}
+
+/** 🚀 Avtomatik o'rnatish: baza, webhook, menyular, admin'ga xabar */
+function auto_install(): array
+{
+    db();
+    $base = detect_base_url();
+    meta_set('base_url', $base);
+    meta_delete('bot_username');
+    $me = tg('getMe');
+    if (empty($me['ok'])) return ['ok' => false, 'error' => 'Token noto\'g\'ri yoki Telegram bilan aloqa yo\'q: ' . ($me['description'] ?? 'javob yo\'q')];
+    meta_set('bot_username', $me['result']['username']);
+    $wh = tg('setWebhook', [
+        'url' => $base . '/bot.php',
+        'secret_token' => webhook_secret(),
+        'allowed_updates' => ['message', 'edited_message', 'channel_post', 'edited_channel_post', 'callback_query', 'pre_checkout_query', 'my_chat_member'],
+    ]);
+    if (empty($wh['ok'])) return ['ok' => false, 'error' => 'Webhook o\'rnatilmadi: ' . ($wh['description'] ?? '') . ' (sayt HTTPS bo\'lishi kerak)'];
+    tg_sync_menus();
+    $first = !meta_get('installed');
+    meta_set('installed', time());
+    meta_set('version', app_version());
+    if ($first) {
+        foreach ((array)cfg('admins', []) as $a) {
+            tg_send($a, "✅ <b>Bot ishga tushdi!</b>\n\n🌐 $base\n🤖 @{$me['result']['username']}\n\n" . admin_setup_hint(), kb_webapp());
+        }
+    }
+    return ['ok' => true, 'bot' => $me['result']['username'], 'base' => $base, 'first' => $first];
+}
+
+function admin_setup_hint(): string
+{
+    $t = "⚙️ <b>Qolgan sozlamalar (botning o'zida):</b>\n";
+    $t .= (cfg('payment.card_number') ? '✅' : '❗') . " Karta: <code>/karta 9860123412341234 Ism Familiya</code>\n";
+    $t .= (cfg('payment.listen_chat_id') ? '✅' : '❗') . " To'lov kanali: botni Humobot xabarlari tushadigan kanal/guruhga <b>admin</b> qilib qo'shing — o'zi ulanadi\n";
+    $t .= "⭐ Telegram Stars: " . (cfg('payment.stars_enabled') ? 'yoqilgan' : 'o\'chiq') . " (/stars)\n";
+    $t .= "\n📋 Barcha komandalar: /admin";
+    return $t;
 }

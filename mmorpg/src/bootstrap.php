@@ -6,20 +6,77 @@ mb_internal_encoding('UTF-8');
 
 if (!is_file(ROOT . '/config.php')) {
     http_response_code(500);
-    exit('config.php topilmadi: config.example.php faylini config.php nomi bilan nusxalang.');
+    exit('config.php topilmadi.');
 }
 $GLOBALS['CFG'] = require ROOT . '/config.php';
 
 class GameError extends Exception {}
 
+/**
+ * Sozlama olish. Tartib: config.php -> bot ichida admin o'zgartirgan qiymat (baza) -> avtomatik qiymat.
+ * config.php da faqat bot_token va admins bo'lishi kifoya.
+ */
 function cfg(string $path, $default = null)
 {
     $v = $GLOBALS['CFG'];
     foreach (explode('.', $path) as $k) {
-        if (!is_array($v) || !array_key_exists($k, $v)) return $default;
+        if (!is_array($v) || !array_key_exists($k, $v)) return cfg_auto($path, $default);
         $v = $v[$k];
     }
     return $v;
+}
+
+function cfg_auto(string $path, $default)
+{
+    if ($path === 'db_path') return ROOT . '/data/game.db';
+    switch ($path) {
+        case 'base_url':
+            return meta_get('base_url') ?: detect_base_url();
+        case 'admin_key':
+            return secret_get('admin_key');
+        case 'payment.secret':
+            return secret_get('pay_secret');
+        case 'bot_username':
+            $u = meta_get('bot_username');
+            if (!$u) {
+                $r = tg('getMe');
+                $u = $r['result']['username'] ?? '';
+                if ($u) meta_set('bot_username', $u);
+            }
+            return $u;
+        case 'payment.card_number':   return meta_get('card_number', '');
+        case 'payment.card_holder':   return meta_get('card_holder', '');
+        case 'payment.listen_chat_id': return (int)meta_get('listen_chat_id', 0);
+        case 'payment.log_chat_id':   return (int)meta_get('log_chat_id', 0);
+        case 'payment.stars_enabled': return meta_get('stars', '1') === '1';
+        case 'payment.invoice_ttl':   return 900;
+        case 'images.model':          return 'flux';
+        case 'images.cache':          return true;
+        case 'update.repo':           return meta_get('update_repo', 'davauzb/Botphp');
+        case 'update.branch':         return meta_get('update_branch', '');
+        case 'update.subdir':         return 'mmorpg';
+        case 'update.github_token':   return meta_get('github_token', '');
+    }
+    return $default;
+}
+
+/** Bir marta yaratilib bazada saqlanadigan maxfiy kalit */
+function secret_get(string $name): string
+{
+    $v = meta_get('secret_' . $name);
+    if (!$v) {
+        $v = bin2hex(random_bytes(16));
+        meta_set('secret_' . $name, $v);
+    }
+    return $v;
+}
+
+function detect_base_url(): string
+{
+    $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    $dir = preg_replace('#/(app)$#', '', $dir);
+    return 'https://' . $host . $dir;
 }
 
 function app_version(): string
