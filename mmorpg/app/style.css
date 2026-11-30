@@ -111,6 +111,7 @@ input:focus{border-color:var(--accent)}
 .awk{min-height:80vh;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .awk .story{font-family:Cinzel,serif;font-size:18px;line-height:1.6;margin:20px 0;animation:fade 1s}
 .awk .opts{display:grid;gap:10px;margin-top:16px}
+.awk .abil,.awk .cards{text-align:left}
 .awk .opts button{padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15px;font-weight:600;animation:fade .6s both}
 .awk .opts button:nth-child(2){animation-delay:.1s}.awk .opts button:nth-child(3){animation-delay:.2s}.awk .opts button:nth-child(4){animation-delay:.3s}
 .awk .opts button:active{border-color:var(--accent);background:var(--panel2)}
