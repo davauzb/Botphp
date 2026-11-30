@@ -154,3 +154,4 @@ require_once ROOT . '/src/Battle.php';
 require_once ROOT . '/src/Shop.php';
 require_once ROOT . '/src/Payment.php';
 require_once ROOT . '/src/Updater.php';
+require_once ROOT . '/src/Images.php';

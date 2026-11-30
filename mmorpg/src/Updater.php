@@ -173,6 +173,7 @@ function admin_setup_hint(): string
     $t = "⚙️ <b>Qolgan sozlamalar (botning o'zida):</b>\n";
     $t .= (cfg('payment.card_number') ? '✅' : '❗') . " Karta: <code>/karta 9860123412341234 Ism Familiya</code>\n";
     $t .= (cfg('payment.listen_chat_id') ? '✅' : '❗') . " To'lov kanali: botni Humobot xabarlari tushadigan kanal/guruhga <b>admin</b> qilib qo'shing — o'zi ulanadi\n";
+    $t .= (gemini_key() ? '✅' : '🎨') . " Pro rasmlar: <code>/gemini AIza...</code> (Google AI Studio kaliti)\n";
     $t .= "⭐ Telegram Stars: " . (cfg('payment.stars_enabled') ? 'yoqilgan' : 'o\'chiq') . " (/stars)\n";
     $t .= "\n📋 Barcha komandalar: /admin";
     return $t;

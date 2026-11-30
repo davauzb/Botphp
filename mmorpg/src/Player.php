@@ -276,5 +276,6 @@ function player_public(array $p): array
 /** Rasm URL (img.php orqali keshlanadi) */
 function img_url(string $kind, string $id, int $rarity = 0): string
 {
-    return rtrim((string)cfg('base_url'), '/') . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity;
+    return rtrim((string)cfg('base_url'), '/') . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity
+        . '&v=' . image_ver() . substr(image_provider(), 0, 1);
 }

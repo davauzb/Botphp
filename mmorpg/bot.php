@@ -37,6 +37,7 @@ function handle_update(array $u): void
     if (!$m || ($m['chat']['type'] ?? '') !== 'private') return;
     $uid = (int)$m['from']['id'];
     $text = trim($m['text'] ?? '');
+    $GLOBALS['MSG_ID'] = $m['message_id'] ?? 0;
 
     if (isset($m['successful_payment'])) { stars_success($m['successful_payment']); return; }
 
@@ -117,6 +118,28 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             $pay = rtrim((string)cfg('base_url'), '/') . '/pay.php?secret=' . cfg('payment.secret');
             tg_send($uid, admin_setup_hint() . "\n\n🔗 <b>HTTP to'lov manzili</b> (boshqa botlaringiz uchun):\n<code>$pay</code>\nPOST <code>text</code>=Humobot xabari yoki <code>amount</code>=summa\n\n🌐 " . cfg('base_url') . "\n📦 Versiya: " . app_version());
             return true;
+        case '/gemini': // /gemini AIza...  — Google kalitini saqlash
+            if (!empty($GLOBALS['MSG_ID'])) tg('deleteMessage', ['chat_id' => $uid, 'message_id' => $GLOBALS['MSG_ID']]); // kalit chatda qolmasin
+            if ($arg === 'off') { meta_set('gemini_key', ''); tg_send($uid, '🎨 Google o\'chirildi, bepul manba ishlatiladi.'); return true; }
+            if (!preg_match('/^AIza[\w\-]{20,}$/', $arg)) { tg_send($uid, "Format: <code>/gemini AIza...</code>\nKalitni aistudio.google.com/apikey dan oling."); return true; }
+            $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1');
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['x-goog-api-key: ' . $arg]]);
+            curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+            if ($code !== 200) { tg_send($uid, "❌ Google kalitni qabul qilmadi (HTTP $code). Kalitni tekshiring."); return true; }
+            meta_set('gemini_key', $arg);
+            tg_send($uid, "✅ Google kaliti saqlandi (xabaringiz xavfsizlik uchun o'chirildi).\n🎨 Namuna chizilmoqda, ~30 soniya...");
+            respond_early();
+            $err = null;
+            $f = image_make('item', 'dragon_fang', 5, $err);
+            if ($f) tg_photo_file($uid, $f, "⚫ <b>Ajdar tishi</b> · Taqiqlangan\n\nYoqdimi? Barcha ~215 rasmni chizish uchun /rasmlar yuboring.");
+            else tg_send($uid, "⚠️ Namuna chizilmadi: <code>" . htmlspecialchars((string)$err) . "</code>\n\nBepul limitda rasm modeli yopiq bo'lishi mumkin. Google AI Studio'da billing yoqing yoki /gemini off.");
+            return true;
+        case '/rasmlar': // barcha rasmlarni qayta chizish
+            if ($arg === 'yangi') meta_set('img_ver', (string)((int)meta_get('img_ver', '1') + 1));
+            tg_send($uid, "🎨 Boshlandi. Tayyor rasmlar saqlanib qoladi.\n(Hammasini noldan chizish: <code>/rasmlar yangi</code>)");
+            respond_early();
+            image_generate_all($uid);
+            return true;
         case '/menyu': // faqat menyularni qayta o'rnatish (kod yuklamasdan)
             $r = tg_sync_menus();
             tg_send($uid, 'Menyu: ' . (!empty($r['menu']['ok']) ? '✅' : '❌') . ' · Komandalar: ' . (!empty($r['commands']['ok']) ? '✅' : '❌'));
@@ -152,7 +175,7 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             tg_send($uid, "📣 Yuborildi: ✅ {$r['ok']} · 🚫 {$r['fail']}");
             return true;
         case '/admin':
-            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
+            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/gemini KALIT — Google bilan pro rasmlar\n/rasmlar — barcha rasmlarni chizish\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
             return true;
     }
     return false;

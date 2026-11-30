@@ -16,6 +16,16 @@ function tg(string $method, array $params = []): ?array
     return $res ? json_decode($res, true) : null;
 }
 
+function tg_photo_file($chatId, string $path, string $caption = ''): ?array
+{
+    $ch = curl_init('https://api.telegram.org/bot' . cfg('bot_token') . '/sendPhoto');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 60,
+        CURLOPT_POSTFIELDS => ['chat_id' => $chatId, 'caption' => $caption, 'parse_mode' => 'HTML', 'photo' => new CURLFile($path, 'image/jpeg', 'art.jpg')]]);
+    $res = curl_exec($ch);
+    curl_close($ch);
+    return $res ? json_decode($res, true) : null;
+}
+
 function tg_send($chatId, string $text, array $extra = []): ?array
 {
     return tg('sendMessage', array_merge([
