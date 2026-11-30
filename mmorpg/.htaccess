@@ -1,0 +1,5 @@
+Options -Indexes
+<FilesMatch "^(config\.php|config\.example\.php|version\.txt|changelog\.txt)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 ^.*/(src|data)/.*$

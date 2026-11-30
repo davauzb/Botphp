@@ -1,0 +1,489 @@
+/* 🌑 Soyalar Dunyosi — Telegram WebApp */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0b0a12'); tg.setBackgroundColor('#0b0a12'); } catch (e) {} }
+
+const S = { me: null, view: 'home', invTab: 'all', mkTab: '', mkSort: 'new', topTab: 'level', battle: null, poll: null };
+const $ = (s, r = document) => r.querySelector(s);
+const view = $('#view');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+const RN = ['Oddiy', 'Noyob', 'Epik', 'Afsonaviy', 'Mifik', 'Taqiqlangan'];
+const SLOTS = { weapon: ['⚔️', 'Qurol'], armor: ['🛡', 'Zirh'], helmet: ['⛑', "Dubulg'a"], boots: ['👢', 'Etik'], amulet: ['📿', 'Tumor'], ring: ['💍', 'Uzuk'] };
+const STAT = { atk: '⚔️', def: '🛡', hp: '❤️', spd: '⚡', luck: '🍀', mana: '🔮' };
+const EL = { olov: '🔥 Olov', suv: '🌊 Suv', shamol: '🌪 Shamol', soya: '🌑 Soya', any: '✴️ Neytral' };
+const haptic = t => { try { t === 'err' ? tg.HapticFeedback.notificationOccurred('error') : t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
+
+function toast(msg, err) {
+  const d = document.createElement('div');
+  d.className = err ? 'err' : '';
+  d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+  haptic(err ? 'err' : 'light');
+}
+
+async function api(a, d = {}, quiet) {
+  let j;
+  try {
+    const r = await fetch('../api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: tg ? tg.initData : '', a, d }) });
+    j = await r.json();
+  } catch (e) { toast('Tarmoq xatosi', true); throw e; }
+  // 🔄 Server yangilangan bo'lsa — WebApp o'zi yangilanadi
+  if (j.v && window.APP_VERSION && j.v !== window.APP_VERSION) {
+    const key = 'reloaded_' + j.v;
+    if (!sessionStorageGet(key)) { sessionStorageSet(key, 1); location.replace('./?v=' + encodeURIComponent(j.v) + '&t=' + Date.now()); }
+  }
+  if (j.me) setMe(j.me);
+  if (!j.ok) { if (!quiet) toast(j.error || 'Xato', true); throw new Error(j.error); }
+  return j.data;
+}
+function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+
+function setMe(me) {
+  S.me = me;
+  if (!me.awakened) return;
+  $('#top').classList.remove('hidden');
+  $('#nav').classList.remove('hidden');
+  $('#t-ava').src = me.avatar;
+  $('#t-name').textContent = me.name;
+  $('#t-lvl').textContent = `Lv ${me.level} · ⚔️${fmt(me.stats.power)}`;
+  $('#t-energy').textContent = `⚡ ${me.energy}/${me.energy_max}`;
+  $('#t-gold').textContent = `🪙 ${fmt(me.gold)}`;
+  $('#t-gems').innerHTML = `💎 ${fmt(me.gems)} <i>+</i>`;
+}
+
+/* ---------------- router ---------------- */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { go(g.dataset.go); }
+});
+function go(v) {
+  S.view = v;
+  clearInterval(S.poll);
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
+  window.scrollTo(0, 0);
+  ({ home: vHome, hunt: vHunt, arena: vArena, inv: vInv, shop: vShop, market: vMarket, donate: vDonate }[v] || vHome)();
+}
+
+/* ---------------- modal ---------------- */
+function modal(html) { $('#m-body').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#m-body').innerHTML = ''; }
+$('#modal .m-back').onclick = closeModal;
+$('#modal .m-x').onclick = closeModal;
+
+/* ---------------- components ---------------- */
+function statLine(st) { return Object.entries(st || {}).map(([k, v]) => `${STAT[k] || k} ${fmt(v)}`).join(' · '); }
+
+function card(n, opt = {}) {
+  const price = n.listing ? `<div class="pr">${n.listing.currency === 'gold' ? '🪙' : '💎'} ${fmt(n.listing.price)}${n.listing.mine ? ' <small>(siz)</small>' : ''}</div>` : '';
+  return `<div class="card r${n.rarity} ${opt.big ? 'big' : ''} ${opt.cls || ''}" data-nft="${n.id}" ${n.listing ? `data-listing="${n.listing.id}"` : ''}>
+    <div class="in">
+      <div class="img" style="background-image:url('${n.img}')">
+        <span class="rb">${esc(n.rarity_name)}</span>
+        ${n.plus ? `<span class="pl">+${n.plus}</span>` : ''}
+        ${n.equipped ? '<span class="eq">✔ Kiyilgan</span>' : n.locked ? '<span class="eq">🏪 Bozorda</span>' : ''}
+      </div>
+      <div class="bd">
+        <div class="nm">${n.slot_emoji} ${esc(n.name)}</div>
+        <div class="st">${statLine(n.stats)}</div>
+        <div class="tk"><span>${esc(n.token)}</span><span>#${n.serial}${n.cap ? '/' + n.cap : ''}</span></div>
+        ${price}
+      </div>
+    </div>
+  </div>`;
+}
+
+function abilityCard(a) {
+  return `<div class="abil" style="--c:${a.color}"><div class="in">
+    <div class="hero" style="background-image:url('${a.img}')"><div class="ttl"><small>${EL[a.element] || ''} · ${esc(a.rarity_name)}</small><h2>${esc(a.name)}</h2></div></div>
+    <div class="bd">
+      <div class="row between"><span>✨ <b>${esc(a.skill.name)}</b> <small>×${a.skill.mult} · ${a.skill.mana} mana</small></span><span class="pill">${a.stage}/4</span></div>
+      ${a.stages.map(s => s.open
+        ? `<div class="stage open"><h4><span>🔓 ${s.n}. ${esc(s.title)}</span></h4><ul>${s.fx.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>`
+        : `<div class="stage lock"><h4><span>🔒 ${s.n}. ???</span><small>Lv ${s.lvl}+</small></h4><div class="hint">«${esc(s.hint)}»</div><div class="lbl"><span>Sir ochilishi</span><span>${s.progress}%</span></div><div class="bar prog"><i style="width:${s.progress}%"></i></div></div>`).join('')}
+    </div></div></div>`;
+}
+
+function bar(cls, cur, max, label) {
+  const p = Math.max(0, Math.min(100, max ? cur / max * 100 : 0));
+  return `<div class="lbl"><span>${label}</span><span>${fmt(cur)} / ${fmt(max)}</span></div><div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
+}
+
+function unlockHtml(u) { return u ? `<div class="unlock">🌌 <b>Belgi yonib ketdi!</b> Qobiliyatning ${u.stage}-bosqichi ochildi:<br>${u.fx.map(esc).join('<br>')}</div>` : ''; }
+
+/* ================= 🔮 UYG'ONISH MAROSIMI ================= */
+async function awakening(questions) {
+  $('#top').classList.add('hidden'); $('#nav').classList.add('hidden');
+  const ans = {};
+  const step = (html) => { view.innerHTML = `<div class="awk">${html}</div>`; };
+  step(`<div class="sigil"></div><p class="story">Sen qorong'u o'rmonda uyg'onding...<br>Qo'lingda noma'lum belgi porlayapti.<br><br><small>Ismingni ayt, sayyoh.</small></p>
+    <input id="nm" maxlength="16" placeholder="Ismingiz (3–16 belgi)" value="${esc((tg && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || '')}">
+    <div style="height:12px"></div><button class="btn main block" id="nx">Davom etish →</button>`);
+  await new Promise(res => $('#nx').onclick = () => { const v = $('#nm').value.trim(); if (v.length < 3) return toast('Ism juda qisqa', true); ans.name = v; res(); });
+  for (const q of questions) {
+    step(`<div class="sigil"></div><p class="story">${esc(q.q)}</p><div class="opts">${q.opts.map(o => `<button data-v="${o.v}">${esc(o.t)}</button>`).join('')}</div>`);
+    await new Promise(res => view.querySelectorAll('.opts button').forEach(b => b.onclick = () => { haptic('medium'); ans[q.key] = b.dataset.v; res(); }));
+  }
+  step(`<div class="ritual"><div class="sigil"></div></div><p class="story">Belgi yonmoqda...<br>Qadimiy kuch seni tanlamoqda...</p>`);
+  let r;
+  try {
+    [r] = await Promise.all([api('awaken', ans), new Promise(x => setTimeout(x, 2600))]);
+  } catch (e) { return setTimeout(() => awakening(questions), 1500); }
+  haptic('ok');
+  const a = r.ability;
+  step(`<p class="story" style="margin-top:0">Belgi yonib ketdi!<br><small>Senga <b style="color:${a.color}">${esc(a.rarity_name)}</b> kuch berildi...</small></p>
+    <div class="reveal">${abilityCard(a)}</div>
+    <h3 style="margin-top:18px">🎁 Boshlang'ich NFT'lar</h3><div class="cards">${r.items.map(n => card(n)).join('')}</div>
+    <p class="muted">+800 🪙 · +30 💎 · +5 🧪</p>
+    <button class="btn main block" id="go">⚔️ Sarguzashtni boshlash</button>`);
+  $('#go').onclick = () => { setMe(S.me); go('home'); };
+}
+
+/* ================= 🏠 UY ================= */
+async function vHome() {
+  const me = S.me;
+  if (!me || !me.awakened) return boot();
+  const eq = Object.keys(SLOTS).map(s => me.equipped[s] ? card(me.equipped[s]) :
+    `<div class="card slot-empty" data-go="inv"><div class="in"><div class="img">${SLOTS[s][0]}</div><div class="bd"><div class="nm">${SLOTS[s][1]}</div><div class="st">Bo'sh</div></div></div></div>`).join('');
+  view.innerHTML = `
+    <div class="panel">
+      <div class="row"><img src="${me.avatar}" style="width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid var(--accent)">
+        <div style="flex:1;min-width:0"><h2 style="margin:0">${esc(me.name)}</h2><small>🆔 ${me.id} · ${EL[me.element]} · Lv ${me.level} · 🏆 ${me.rating}${me.night ? ' · 🌙 Tun' : ''}</small>
+        ${bar('xp', me.xp, me.xp_need, '📈 Tajriba')}</div></div>
+      ${bar('hp', me.hp, me.stats.hp_max, '❤️ Jon')}
+      ${bar('en', me.energy, me.energy_max, '⚡ Energiya' + (me.energy_next ? ` (+1 ${Math.ceil(me.energy_next / 60)} daq)` : ''))}
+      <div style="height:10px"></div>
+      <div class="stats">
+        <div class="stat"><b>${fmt(me.stats.atk)}</b><small>⚔️ Hujum</small></div>
+        <div class="stat"><b>${fmt(me.stats.def)}</b><small>🛡 Himoya</small></div>
+        <div class="stat"><b>${fmt(me.stats.spd)}</b><small>⚡ Tezlik</small></div>
+        <div class="stat"><b>${fmt(me.stats.luck)}</b><small>🍀 Omad</small></div>
+        <div class="stat"><b>${fmt(me.stats.mana_max)}</b><small>🔮 Mana</small></div>
+        <div class="stat"><b>${me.potions}</b><small>🧪 Ichimlik</small></div>
+      </div>
+      <div style="height:10px"></div>
+      <button class="btn ${me.daily_ready ? 'gold' : ''} block" id="daily" ${me.daily_ready ? '' : 'disabled'}>🎁 ${me.daily_ready ? 'Kunlik sovg\'ani olish' : 'Ertaga qayting'} · 🔥 ${me.streak} kun</button>
+    </div>
+    <h3>🔮 Sirli qobiliyat</h3>
+    ${abilityCard(me.ability)}
+    <div style="height:14px"></div>
+    <h3>🛡 Jihozlar</h3>
+    <div class="cards">${eq}</div>
+    <div style="height:14px"></div>
+    <div class="panel">
+      <h3>📊 Yutuqlar</h3>
+      <div class="stats"><div class="stat"><b>${me.counters.kills}</b><small>Maxluq</small></div><div class="stat"><b>${me.counters.boss_kills}</b><small>Boss</small></div><div class="stat"><b>${me.counters.pvp_wins}</b><small>PvP g'alaba</small></div></div>
+      <div style="height:10px"></div>
+      <h3>👥 Do'stlarni taklif qil</h3><p class="muted" style="margin:0 0 8px">Har bir uyg'ongan do'st uchun +25 💎</p>
+      <div class="copy" id="ref">🔗 ${esc(me.ref_link)}</div>
+    </div>`;
+  const d = $('#daily');
+  d.onclick = async () => {
+    const r = await api('daily');
+    haptic('ok');
+    modal(`<h2>🎁 Kunlik sovg'a</h2><p>🔥 Ketma-ket: <b>${r.streak}</b> kun</p><p>+${fmt(r.gold)} 🪙 · +${r.gems} 💎${r.potions ? ` · +${r.potions} 🧪` : ''}</p>${unlockHtml(r.unlock)}<p class="muted">7-kuni 40 💎!</p>`);
+    vHome();
+  };
+  bindCards();
+  $('#ref').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(me.ref_link); tg && tg.openTelegramLink && tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(me.ref_link) + '&text=' + encodeURIComponent("🌑 Soyalar Dunyosida sirli qobiliyatingni och!")); };
+}
+
+/* ================= ⚔️ JANG ================= */
+async function vHunt() {
+  view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
+  const r = await api('locations');
+  if (r.battle) { S.battle = r.battle; return vBattle(); }
+  view.innerHTML = `<h2>⚔️ Ov joylari</h2><p class="muted" style="margin-top:-6px">Oddiy jang: 1 ⚡ · Boss: 5 ⚡ (NFT kafolatlangan)</p>` +
+    r.locations.map(l => `<div class="loc ${l.locked ? 'locked' : ''}" style="background-image:url('${l.img}')">
+      <div class="t"><h3>${esc(l.name)}</h3><small>Lv ${l.min}–${l.max} · ${l.monsters.map(esc).join(', ')}</small></div>
+      <div class="acts">${l.locked ? `<span class="pill">🔒 Lv ${l.min}</span>` : `<button class="btn main" data-hunt="${l.id}">⚔️ Ov</button><button class="btn red" data-boss="${l.id}">👑 ${esc(l.boss)}</button>`}</div></div>`).join('');
+  view.querySelectorAll('[data-hunt],[data-boss]').forEach(b => b.onclick = async () => {
+    const boss = !!b.dataset.boss;
+    const x = await api('hunt', { loc: b.dataset.hunt || b.dataset.boss, boss });
+    S.battle = x.battle; haptic('heavy'); vBattle();
+  });
+}
+
+function vBattle(last) {
+  const b = S.battle, me = b.me, m = b.mon;
+  const log = (last || b.log || []).slice().reverse();
+  view.innerHTML = `
+    <div class="arena-v">
+      <div class="ftr"><div class="ph" id="ph-me" style="background-image:url('${S.me.avatar}')"></div><b>${esc(me.name)}</b>${bar('hp', Math.max(0, me.hp), me.hp_max, '❤️')}${bar('mana', me.mana, me.mana_max, '🔮')}</div>
+      <div class="vs">VS</div>
+      <div class="ftr ${m.boss ? 'boss' : ''}"><div class="ph" id="ph-mon" style="background-image:url('${m.img}')"></div><b>${m.boss ? '👑 ' : ''}${esc(m.name)}</b><small> Lv ${m.lvl}</small>${bar('hp', Math.max(0, m.hp), m.hp_max, '❤️')}</div>
+    </div>
+    <div class="blog">${log.map(l => `<div>${esc(l)}</div>`).join('')}</div>
+    <div class="bact">
+      <button class="btn main" data-act="attack">⚔️ Hujum</button>
+      <button class="btn gem" data-act="skill" ${me.mana < me.skill.mana ? 'disabled' : ''}>✨ ${esc(me.skill.name)} <small>(${me.skill.mana})</small></button>
+      <button class="btn" data-act="potion">🧪 Ichimlik (${S.me.potions})</button>
+      <button class="btn" data-act="flee">🏃 Qochish</button>
+    </div>`;
+  view.querySelectorAll('[data-act]').forEach(btn => btn.onclick = async () => {
+    view.querySelectorAll('[data-act]').forEach(x => x.disabled = true);
+    let r;
+    try { r = await api('act', { action: btn.dataset.act }); } catch (e) { return vBattle(); }
+    haptic('medium');
+    S.battle.me = r.me; S.battle.mon = r.mon; S.battle.log = (S.battle.log || []).concat(r.log).slice(-30);
+    if (!r.over) { vBattle(S.battle.log); const ph = $('#ph-mon'); ph && ph.classList.add('hit'); return; }
+    S.battle = null;
+    battleResult(r);
+  });
+}
+
+function battleResult(r) {
+  if (r.result === 'win') {
+    haptic('ok');
+    modal(`<h2>🏆 G'alaba!</h2>
+      <p>📈 +${fmt(r.xp)} XP · 🪙 +${fmt(r.gold)}${r.gems ? ` · 💎 +${r.gems}` : ''}${r.potion ? ' · 🧪 +1' : ''}</p>
+      ${r.levelup ? `<div class="unlock">⭐ Yangi daraja: <b>${r.levelup}</b>! (+5 💎)</div>` : ''}
+      ${unlockHtml(r.unlock)}
+      ${r.drop ? `<h3 style="margin-top:12px">💠 NFT tushdi!</h3><div class="reveal">${card(r.drop, { big: true })}</div>` : ''}
+      <div style="height:12px"></div><button class="btn main block" id="again">⚔️ Yana ov</button>`);
+  } else if (r.result === 'lose') {
+    haptic('err');
+    modal(`<h2>💀 Mag'lubiyat</h2><p>${r.gold_lost ? `🪙 -${fmt(r.gold_lost)} oltin yo'qotildi.` : ''} Jon asta-sekin tiklanadi.</p><button class="btn block" id="again">↩️ Qaytish</button>`);
+  } else {
+    modal(`<h2>🏃 Qochdingiz</h2><button class="btn block" id="again">↩️ Qaytish</button>`);
+  }
+  $('#again').onclick = () => { closeModal(); vHunt(); };
+  vHunt();
+}
+
+/* ================= 🤺 ARENA ================= */
+async function vArena() {
+  view.innerHTML = `<div class="panel" style="text-align:center"><h2>🤺 Arena</h2>
+    <p class="muted">Sening reytinging: <b style="color:var(--gold)">🏆 ${S.me.rating}</b> · Narx: 2 ⚡</p>
+    <button class="btn main block" id="fight">⚔️ Raqib topish</button><div id="ares"></div></div>
+    <div class="tabs">${[['level', '⭐ Daraja'], ['rating', '🏆 Reyting'], ['gold', '🪙 Boylik']].map(([k, t]) => `<button data-top="${k}" class="${S.topTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="panel" id="top-list"><div class="loader" style="padding:20px">...</div></div>`;
+  $('#fight').onclick = async () => {
+    $('#fight').disabled = true;
+    let r;
+    try { r = await api('arena'); } catch (e) { $('#fight').disabled = false; return; }
+    haptic(r.win ? 'ok' : 'err');
+    modal(`<h2>${r.win ? '🏆 G\'alaba!' : '💀 Mag\'lubiyat'}</h2>
+      <div class="arena-v"><div class="ftr"><div class="ph" style="background-image:url('${S.me.avatar}')"></div><b>${esc(S.me.name)}</b>${bar('hp', r.me_hp, r.me_max, '❤️')}</div><div class="vs">VS</div>
+      <div class="ftr"><div class="ph" style="background-image:url('${r.opp.avatar}')"></div><b>${esc(r.opp.name)}</b><small> Lv ${r.opp.level}</small>${bar('hp', r.en_hp, r.en_max, '❤️')}</div></div>
+      <p>🏆 Reyting: <b>${r.delta >= 0 ? '+' : ''}${r.delta}</b> · 🪙 +${r.gold}</p>${unlockHtml(r.unlock)}
+      <div class="blog">${r.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      <button class="btn main block" id="again">⚔️ Yana</button>`);
+    $('#again').onclick = () => { closeModal(); vArena(); };
+    vArena();
+  };
+  view.querySelectorAll('[data-top]').forEach(b => b.onclick = () => { S.topTab = b.dataset.top; vArena(); });
+  const t = await api('top', { type: S.topTab });
+  $('#top-list').innerHTML = t.list.map((p, i) => `<div class="lb ${p.id == S.me.id ? 'me' : ''}"><div class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</div><img src="${p.avatar}"><div class="x"><b>${esc(p.name)}</b><br><small>Lv ${p.level} · ${'✦'.repeat(p.ability_stage)}</small></div><b>${S.topTab === 'rating' ? '🏆 ' + p.rating : S.topTab === 'gold' ? '🪙 ' + fmt(p.gold) : '⭐ ' + p.level}</b></div>`).join('') || '<div class="empty">Hali hech kim yo\'q</div>';
+}
+
+/* ================= 🎒 INVENTAR ================= */
+async function vInv() {
+  view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
+  const r = await api('inventory');
+  const tabs = [['all', 'Hammasi']].concat(Object.entries(SLOTS).map(([k, v]) => [k, v[0] + ' ' + v[1]]));
+  const list = r.items.filter(n => S.invTab === 'all' || n.slot === S.invTab);
+  view.innerHTML = `<div class="row between"><h2>🎒 NFT Inventar</h2><small>${r.items.length} ta</small></div>
+    <div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.invTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="cards">${list.map(n => card(n)).join('') || ''}</div>${list.length ? '' : '<div class="empty">Bu yerda hali NFT yo\'q.<br>Ovga chiq yoki sandiq och!</div>'}`;
+  view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.invTab = b.dataset.tab; vInv(); });
+  bindCards();
+}
+
+function bindCards() {
+  view.querySelectorAll('.card[data-nft]').forEach(c => c.onclick = () => nftModal(+c.dataset.nft, c.dataset.listing ? +c.dataset.listing : 0));
+}
+
+async function nftModal(id, listingId) {
+  modal('<div class="loader" style="padding:40px"><div class="sigil"></div></div>');
+  const r = await api('nft', { id });
+  const n = r.item, mine = n.owner_id == S.me.id;
+  const listing = listingId ? (S.mkList || []).find(x => x.listing && x.listing.id === listingId) : null;
+  const act = [];
+  if (listing && !listing.listing.mine) act.push(`<button class="btn ${listing.listing.currency === 'gold' ? 'gold' : 'gem'} block" data-a="buy">🛒 Sotib olish · ${listing.listing.currency === 'gold' ? '🪙' : '💎'} ${fmt(listing.listing.price)}</button>`);
+  if (listing && listing.listing.mine) act.push(`<button class="btn red block" data-a="cancel">❌ Bozordan olish</button>`);
+  if (mine && !n.locked) {
+    act.push(n.equipped ? `<button class="btn block" data-a="unequip">🔻 Yechish</button>` : `<button class="btn main block" data-a="equip">✔ Kiyish</button>`);
+    if (n.upgrade) act.push(`<button class="btn gold block" data-a="upgrade">🔨 Kuchaytirish +${n.plus + 1} · 🪙 ${fmt(n.upgrade.cost)} · ${n.upgrade.chance}%${n.upgrade.risk ? ' ⚠️' : ''}</button>`);
+    act.push(`<div class="grid2"><button class="btn" data-a="sell">🏪 Sotish</button><button class="btn" data-a="gift">🎁 Sovg'a</button></div>`);
+    act.push(`<button class="btn red block" data-a="melt">🔥 Eritish (+🪙 ${fmt(n.melt)})</button>`);
+  }
+  const hist = r.history.map(h => `<div>${new Date(h.at * 1000).toLocaleDateString()} · ${esc(h.action)}${h.from_name ? ' · ' + esc(h.from_name) : ''}${h.to_name ? ' → ' + esc(h.to_name) : ''}${h.price ? ` · ${fmt(h.price)} ${h.currency === 'gems' ? '💎' : '🪙'}` : ''}</div>`).join('');
+  modal(`${card(n, { big: true })}
+    <div style="height:12px"></div>
+    <div class="panel"><div class="kv">
+      <span>Token</span><b>${esc(n.token)}</b>
+      <span>Kamyoblik</span><b style="color:${n.color}">${esc(n.rarity_name)}</b>
+      <span>Seriya</span><b>#${n.serial}${n.cap ? ' / ' + n.cap + ' (cheklangan)' : ''}</b>
+      <span>Tur</span><b>${n.slot_emoji} ${esc(n.slot_name)} · Tier ${n.tier}</b>
+      <span>Statlar</span><b>${statLine(n.stats)}</b>
+      <span>Egasi</span><b>${esc(r.owner)}</b>
+      <span>Yaratilgan</span><b>${new Date(n.minted_at * 1000).toLocaleString()}</b>
+      <span>Hash</span><code>${esc(n.hash)}</code>
+    </div></div>
+    <div style="display:grid;gap:8px">${act.join('')}</div>
+    <h3 style="margin-top:14px">📜 Tarix</h3><div class="hist">${hist}</div>`);
+  $('#m-body').querySelectorAll('[data-a]').forEach(b => b.onclick = () => nftAction(b.dataset.a, n, listing));
+}
+
+async function nftAction(a, n, listing) {
+  if (a === 'equip' || a === 'unequip') { await api(a, { id: n.id }); toast(a === 'equip' ? '✔ Kiyildi' : 'Yechildi'); closeModal(); return refresh(); }
+  if (a === 'upgrade') {
+    const r = await api('upgrade', { id: n.id });
+    toast(r.success ? `🔨 Muvaffaqiyat! +${r.plus}` : `💥 Omadsiz... +${r.plus}`, !r.success);
+    return nftModal(n.id);
+  }
+  if (a === 'melt') {
+    if (!await confirmBox(`🔥 ${n.name} butunlay yo'q qilinadi. Davom etasizmi?`)) return;
+    const r = await api('melt', { id: n.id }); toast(`+${fmt(r.gold)} 🪙`); closeModal(); return refresh();
+  }
+  if (a === 'sell') {
+    modal(`<h2>🏪 Bozorga qo'yish</h2>${card(n, { big: true })}<div style="height:10px"></div>
+      <input id="price" type="number" min="1" placeholder="Narx"><div style="height:8px"></div>
+      <div class="tabs"><button class="on" data-cur="gold">🪙 Oltin</button><button data-cur="gems">💎 Kristall</button></div>
+      <p class="muted">Komissiya: 5%</p><button class="btn main block" id="ok">Qo'yish</button>`);
+    let cur = 'gold';
+    $('#m-body').querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { cur = b.dataset.cur; $('#m-body').querySelectorAll('[data-cur]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#ok').onclick = async () => { await api('market_sell', { id: n.id, price: +$('#price').value, currency: cur }); toast('🏪 Bozorga qo\'yildi'); closeModal(); refresh(); };
+    return;
+  }
+  if (a === 'gift') {
+    modal(`<h2>🎁 Sovg'a qilish</h2><p class="muted">Qabul qiluvchining Telegram ID raqami (profilida ko'rinadi):</p><input id="to" type="number" placeholder="ID"><div style="height:10px"></div><button class="btn main block" id="ok">Yuborish</button>`);
+    $('#ok').onclick = async () => { await api('gift', { id: n.id, to: +$('#to').value }); toast('🎁 Yuborildi'); closeModal(); refresh(); };
+    return;
+  }
+  if (a === 'buy') { const r = await api('market_buy', { id: listing.listing.id }); haptic('ok'); modal(`<h2>✅ Sotib olindi!</h2><div class="reveal">${card(r.item, { big: true })}</div>`); return vMarket(); }
+  if (a === 'cancel') { await api('market_cancel', { id: listing.listing.id }); toast('Bozordan olindi'); closeModal(); return vMarket(); }
+}
+
+function confirmBox(text) {
+  return new Promise(res => {
+    if (tg && tg.showConfirm) return tg.showConfirm(text, ok => res(ok));
+    res(confirm(text));
+  });
+}
+function refresh() { go(S.view); }
+
+/* ================= 🛒 DO'KON ================= */
+async function vShop() {
+  view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
+  const r = await api('shop');
+  view.innerHTML = `<h2>🛒 Do'kon</h2>
+    ${r.chests.map(c => `<div class="panel chest"><div class="ci" style="background-image:url('${c.img}')"></div><div style="flex:1">
+      <h3 style="margin:0">${esc(c.name)}</h3>
+      <div class="odds">${c.odds.map(o => `<span style="color:${o.color};border-color:${o.color}55">${esc(o.name)} ${o.pct}%</span>`).join('')}</div>
+      <div class="row"><button class="btn ${c.currency === 'gold' ? 'gold' : 'gem'}" data-buy="chest:${c.id}" data-q="1">${c.currency === 'gold' ? '🪙' : '💎'} ${fmt(c.price)}</button>
+      <button class="btn" data-buy="chest:${c.id}" data-q="10">×10</button></div></div></div>`).join('')}
+    <div class="grid2">
+      <div class="panel" style="text-align:center"><div style="font-size:34px">🧪</div><b>Ichimlik</b><p class="muted" style="margin:4px 0">+40% jon</p><button class="btn gold block" data-buy="potion" data-q="5">5 × 🪙 ${r.potion}</button></div>
+      <div class="panel" style="text-align:center"><div style="font-size:34px">⚡</div><b>Energiya</b><p class="muted" style="margin:4px 0">To'liq tiklash</p><button class="btn gem block" data-buy="energy">💎 ${r.energy}</button></div>
+    </div>
+    <div class="panel"><h3>🎲 Qayta uyg'onish o'rami</h3><p class="muted">Sirli qobiliyatingni qaytadan tashla (kamyob chiqish ehtimoli yuqori). ⚠️ Bosqichlar 1 ga tushadi.</p><button class="btn gem block" data-buy="reroll">💎 ${r.reroll}</button></div>
+    <button class="btn main block" data-go="donate">💎 Kristall sotib olish</button>`;
+  view.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy, +(b.dataset.q || 1)));
+}
+
+async function buy(what, qty) {
+  if (what === 'reroll' && !await confirmBox('Qobiliyat qaytadan tashlanadi. Ishonchingiz komilmi?')) return;
+  const r = await api('buy', { what, qty });
+  haptic('ok');
+  if (r.items) {
+    modal(`<div class="ritual" style="text-align:center"><div class="sigil"></div></div><p class="story" style="text-align:center">Sandiq ochilmoqda...</p>`);
+    setTimeout(() => {
+      const best = Math.max(...r.items.map(i => i.rarity));
+      modal(`<h2>💠 ${r.items.length > 1 ? r.items.length + ' ta NFT' : 'Yangi NFT'}!</h2><p class="muted">Eng yaxshisi: <b style="color:var(--r${best})">${RN[best]}</b></p>
+        <div class="cards reveal">${r.items.sort((a, b) => b.rarity - a.rarity).map(n => card(n, { big: r.items.length === 1 })).join('')}</div>${unlockHtml(r.unlock)}`);
+      $('#m-body').querySelectorAll('.card[data-nft]').forEach(c => c.onclick = () => nftModal(+c.dataset.nft));
+    }, 1600);
+  } else if (r.ability) {
+    modal(`<h2>🎲 Yangi qobiliyat!</h2><div class="reveal">${abilityCard(r.ability)}</div>`);
+  } else toast('✅ Sotib olindi');
+}
+
+/* ================= 🏪 BOZOR ================= */
+async function vMarket() {
+  view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
+  const r = await api('market', { slot: S.mkTab, sort: S.mkSort });
+  S.mkList = r.list;
+  const tabs = [['', 'Hammasi']].concat(Object.entries(SLOTS).map(([k, v]) => [k, v[0] + ' ' + v[1]]));
+  view.innerHTML = `<div class="row between"><h2>🏪 NFT Bozori</h2><select id="sort" style="width:auto;padding:6px 10px"><option value="new">Yangi</option><option value="cheap">Arzon</option><option value="rare">Kamyob</option></select></div>
+    <div class="tabs">${tabs.map(([k, t]) => `<button data-mk="${k}" class="${S.mkTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="cards">${r.list.map(n => card(n)).join('')}</div>${r.list.length ? '' : '<div class="empty">Bozor hozircha bo\'sh.<br>Inventardan NFT\'ingizni sotuvga qo\'ying!</div>'}`;
+  $('#sort').value = S.mkSort;
+  $('#sort').onchange = e => { S.mkSort = e.target.value; vMarket(); };
+  view.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { S.mkTab = b.dataset.mk; vMarket(); });
+  bindCards();
+}
+
+/* ================= 💎 DONAT ================= */
+async function vDonate() {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('on'));
+  view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
+  const r = await api('donate');
+  if (r.invoice && r.invoice.status === 'pending') return vInvoice(r.invoice);
+  view.innerHTML = `<h2>💎 Kristall sotib olish</h2>
+    <p class="muted" style="margin-top:-6px">To'lov avtomatik tekshiriladi va kristallar darhol qo'shiladi.</p>
+    <h3>💳 Karta orqali (HUMO / UZCARD)</h3>
+    <div class="grid2">${r.packs.map(p => `<div class="pack" data-card="${p.id}"><b>💎 ${fmt(p.gems)}</b><div class="p">${fmt(p.sum)} so'm</div></div>`).join('')}</div>
+    ${r.stars ? `<h3 style="margin-top:16px">⭐ Telegram Stars</h3><div class="grid2">${r.packs.map(p => `<div class="pack" data-stars="${p.id}" style="background:linear-gradient(180deg,#3a2c0a,#1f1706);border-color:#6b5414"><b style="color:var(--gold)">💎 ${fmt(p.gems)}</b><div class="p">⭐ ${fmt(p.stars)}</div></div>`).join('')}</div>` : ''}`;
+  view.querySelectorAll('[data-card]').forEach(b => b.onclick = async () => { const x = await api('donate_card', { pkg: b.dataset.card }); vInvoice(x.invoice); });
+  view.querySelectorAll('[data-stars]').forEach(b => b.onclick = async () => {
+    const x = await api('donate_stars', { pkg: b.dataset.stars });
+    if (tg && tg.openInvoice) tg.openInvoice(x.link, st => { if (st === 'paid') { haptic('ok'); toast('✅ To\'lov qabul qilindi!'); setTimeout(() => api('state'), 1500); } });
+    else location.href = x.link;
+  });
+}
+
+function vInvoice(inv) {
+  let left = inv.expires_in;
+  const card = String(inv.card || '').replace(/\s/g, '');
+  view.innerHTML = `<div class="panel invoice"><h2>💳 To'lov</h2>
+    <p class="muted">Quyidagi kartaga <b>AYNAN</b> shu summani o'tkazing:</p>
+    <div class="amt" id="amt">${fmt(inv.amount)} so'm</div>
+    <p class="muted" style="margin:0 0 10px">⚠️ Oxirgi raqamlar muhim — ular orqali to'lovingiz avtomatik aniqlanadi</p>
+    <div class="copy" id="cc">💳 ${esc(inv.card)} 📋</div><small>${esc(inv.holder)}</small>
+    <p>💎 <b>${fmt(inv.gems)}</b> kristall</p>
+    <div class="lbl"><span>⏳ Kutilmoqda...</span><span id="tm"></span></div><div class="bar prog"><i id="tb" style="width:100%"></i></div>
+    <div style="height:12px"></div>
+    <div class="grid2"><button class="btn" id="cp">📋 Summani nusxalash</button><button class="btn red" id="cx">Bekor qilish</button></div></div>`;
+  $('#cc').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(card); toast('📋 Karta nusxalandi'); };
+  $('#cp').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(String(inv.amount)); toast('📋 Summa nusxalandi'); };
+  $('#cx').onclick = async () => { await api('donate_cancel'); vDonate(); };
+  const total = inv.expires_in || 1;
+  const tick = () => {
+    left = Math.max(0, left - 1);
+    const t = $('#tm'); if (!t) return clearInterval(S.poll);
+    t.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    $('#tb').style.width = (left / total * 100) + '%';
+  };
+  tick();
+  let n = 0;
+  clearInterval(S.poll);
+  S.poll = setInterval(async () => {
+    tick();
+    if (++n % 5) return;
+    try {
+      const r = await api('donate', {}, true);
+      if (r.invoice && r.invoice.status === 'paid') {
+        clearInterval(S.poll); haptic('ok');
+        modal(`<div style="text-align:center"><div style="font-size:60px">✅</div><h2>To'lov qabul qilindi!</h2><p>💎 +${fmt(r.invoice.gems)} kristall</p><button class="btn main block" data-go="shop" onclick="closeModal()">🛒 Do'konga</button></div>`);
+        vDonate();
+      } else if (!r.invoice || r.invoice.status !== 'pending') { clearInterval(S.poll); vDonate(); }
+    } catch (e) {}
+  }, 1000);
+}
+
+/* ================= START ================= */
+async function boot() {
+  if (!tg || !tg.initData) {
+    view.innerHTML = `<div class="loader"><div class="sigil"></div><p>Bu o'yin Telegram ichida ishlaydi.<br>Botni oching va «🎮 O'yin» tugmasini bosing.</p></div>`;
+    return;
+  }
+  let r;
+  try { r = await api('state'); } catch (e) { view.innerHTML = `<div class="empty">Ulanib bo'lmadi. <button class="btn" onclick="boot()">Qayta</button></div>`; return; }
+  if (!S.me.awakened) return awakening(r.questions);
+  if (r.battle) { S.battle = r.battle; S.view = 'hunt'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === 'hunt')); return vBattle(); }
+  go('home');
+}
+boot();
