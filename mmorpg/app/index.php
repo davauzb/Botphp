@@ -1,7 +1,7 @@
 <?php
 // WebApp kirish sahifasi. Versiya har yangilanishda o'zgaradi -> brauzer keshi avtomatik tozalanadi.
 $v = trim(@file_get_contents(dirname(__DIR__) . '/version.txt') ?: '1');
-$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/style.css');
+$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/fight.js') . @filemtime(__DIR__ . '/style.css');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 ?><!doctype html>
 <html lang="uz">
@@ -37,6 +37,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 <div id="modal" class="hidden"><div class="m-back"></div><div class="m-box"><button class="m-x">✕</button><div id="m-body"></div></div></div>
 <div id="toast"></div>
 <script>window.APP_VERSION = <?= json_encode($v) ?>;</script>
+<script src="fight.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="app.js?b=<?= htmlspecialchars($bust) ?>"></script>
 </body>
 </html>

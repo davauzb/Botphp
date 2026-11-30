@@ -59,6 +59,7 @@ document.addEventListener('click', e => {
   if (g) { go(g.dataset.go); }
 });
 function go(v) {
+  if (S.fight) return; // jang paytida menyuga o'tib bo'lmaydi
   S.view = v;
   clearInterval(S.poll);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
@@ -205,31 +206,22 @@ async function vHunt() {
   });
 }
 
-function vBattle(last) {
-  const b = S.battle, me = b.me, m = b.mon;
-  const log = (last || b.log || []).slice().reverse();
-  view.innerHTML = `
-    <div class="arena-v">
-      <div class="ftr"><div class="ph" id="ph-me" style="background-image:url('${S.me.avatar}')"></div><b>${esc(me.name)}</b>${bar('hp', Math.max(0, me.hp), me.hp_max, '❤️')}${bar('mana', me.mana, me.mana_max, '🔮')}</div>
-      <div class="vs">VS</div>
-      <div class="ftr ${m.boss ? 'boss' : ''}"><div class="ph" id="ph-mon" style="background-image:url('${m.img}')"></div><b>${m.boss ? '👑 ' : ''}${esc(m.name)}</b><small> Lv ${m.lvl}</small>${bar('hp', Math.max(0, m.hp), m.hp_max, '❤️')}</div>
-    </div>
-    <div class="blog">${log.map(l => `<div>${esc(l)}</div>`).join('')}</div>
-    <div class="bact">
-      <button class="btn main" data-act="attack">⚔️ Hujum</button>
-      <button class="btn gem" data-act="skill" ${me.mana < me.skill.mana ? 'disabled' : ''}>✨ ${esc(me.skill.name)} <small>(${me.skill.mana})</small></button>
-      <button class="btn" data-act="potion">🧪 Ichimlik (${S.me.potions})</button>
-      <button class="btn" data-act="flee">🏃 Qochish</button>
-    </div>`;
-  view.querySelectorAll('[data-act]').forEach(btn => btn.onclick = async () => {
-    view.querySelectorAll('[data-act]').forEach(x => x.disabled = true);
-    let r;
-    try { r = await api('act', { action: btn.dataset.act }); } catch (e) { return vBattle(); }
-    haptic('medium');
-    S.battle.me = r.me; S.battle.mon = r.mon; S.battle.log = (S.battle.log || []).concat(r.log).slice(-30);
-    if (!r.over) { vBattle(S.battle.log); const ph = $('#ph-mon'); ph && ph.classList.add('hit'); return; }
-    S.battle = null;
-    battleResult(r);
+function vBattle() {
+  // ⚔️ Real vaqt jangi (app/fight.js)
+  const b = S.battle;
+  $('#nav').classList.add('hidden');
+  window.scrollTo(0, 0);
+  S.fight = window.Fight.start(b, {
+    root: view, element: S.me.element, potions: S.me.potions,
+    onEnd: async res => {
+      S.fight = null;
+      $('#nav').classList.remove('hidden');
+      let r;
+      try { r = await api('finish', { result: res.result, hp: res.hp, potions: res.potions }); }
+      catch (e) { try { await api('finish', { result: 'flee', hp: res.hp, potions: res.potions }, true); } catch (x) {} S.battle = null; return vHunt(); }
+      S.battle = null;
+      battleResult(r);
+    },
   });
 }
 
@@ -240,7 +232,8 @@ function battleResult(r) {
       <p>📈 +${fmt(r.xp)} XP · 🪙 +${fmt(r.gold)}${r.gems ? ` · 💎 +${r.gems}` : ''}${r.potion ? ' · 🧪 +1' : ''}</p>
       ${r.levelup ? `<div class="unlock">⭐ Yangi daraja: <b>${r.levelup}</b>! (+5 💎)</div>` : ''}
       ${unlockHtml(r.unlock)}
-      ${r.drop ? `<h3 style="margin-top:12px">💠 NFT tushdi!</h3><div class="reveal">${card(r.drop, { big: true })}</div>` : ''}
+      ${r.kills > 1 ? `<p class="muted">⚔️ ${r.kills} ta maxluq yengildi</p>` : ''}
+      ${(r.drops || (r.drop ? [r.drop] : [])).length ? `<h3 style="margin-top:12px">💠 NFT tushdi!</h3><div class="${(r.drops || []).length > 1 ? 'cards' : ''} reveal">${(r.drops || [r.drop]).map(d => card(d, { big: (r.drops || [r.drop]).length === 1 })).join('')}</div>` : ''}
       <div style="height:12px"></div><button class="btn main block" id="again">⚔️ Yana ov</button>`);
   } else if (r.result === 'lose') {
     haptic('err');

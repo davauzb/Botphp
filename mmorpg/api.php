@@ -66,6 +66,9 @@ try {
         case 'act':
             $res = battle_act($p, (string)$d['action']);
             break;
+        case 'finish':
+            $res = battle_finish($p, (string)($d['result'] ?? ''), (int)($d['hp'] ?? 0), (int)($d['potions'] ?? 0));
+            break;
         case 'arena':
             $res = arena_fight($p);
             break;

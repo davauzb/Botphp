@@ -157,10 +157,76 @@ function hunt_start(array $p, string $locId, bool $boss): array
     $was = (int)$p['energy'] >= energy_max($p);
     q('UPDATE players SET energy=energy-?' . ($was ? ', energy_at=?' : '') . ' WHERE id=?',
         $was ? [$cost, time(), $p['id']] : [$cost, $p['id']]);
-    $mon = monster_make($locId, (int)$p['level'], $boss);
-    $b = ['loc' => $locId, 'me' => $me, 'mon' => $mon, 'round' => 0, 'log' => ["👁 {$mon['name']} (Lv {$mon['lvl']}) paydo bo'ldi!"], 'night' => is_night(), 'over' => false];
+    // Real vaqt jangi: oddiy ovda 1–3 maxluq, bossda boss + 2 yordamchi
+    $mons = [];
+    if ($boss) {
+        $mons[] = monster_make($locId, (int)$p['level'], true) + ['rw' => 1.0];
+        for ($i = 0; $i < 2; $i++) $mons[] = monster_scale(monster_make($locId, (int)$p['level'], false), 0.5);
+    } else {
+        $n = (int)weighted_pick([1 => 45, 2 => 35, 3 => 20]);
+        for ($i = 0; $i < $n; $i++) $mons[] = monster_scale(monster_make($locId, (int)$p['level'], false), $n > 1 ? 0.65 : 1.0);
+    }
+    $mon = $mons[0];
+    $b = ['loc' => $locId, 'me' => $me, 'mon' => $mon, 'mons' => $mons, 'round' => 0, 'log' => ["👁 {$mon['name']} (Lv {$mon['lvl']}) paydo bo'ldi!"],
+        'night' => is_night(), 'over' => false, 'started' => microtime(true), 'boss' => $boss, 'mode' => 'rt',
+        'bg' => img_url('loc', $locId, 0), 'loc_name' => $loc[0]];
     battle_save((int)$p['id'], $b);
     return $b;
+}
+
+function monster_scale(array $m, float $k): array
+{
+    $m['hp'] = $m['hp_max'] = max(10, (int)round($m['hp_max'] * $k));
+    $m['rw'] = $k;
+    return $m;
+}
+
+/**
+ * ⚔️ Real vaqt jangini yakunlash. Jang brauzerda o'ynaladi, server natijani tekshiradi:
+ *  - g'alaba juda tez bo'lsa (imkonsiz DPS) — rad etiladi
+ *  - ichimliklar soni bazadagidan oshmaydi
+ *  - mukofotlar faqat serverda hisoblanadi
+ */
+function battle_finish(array $p, string $result, int $hpLeft, int $potionsUsed): array
+{
+    $pid = (int)$p['id'];
+    $b = battle_get($pid);
+    if (!$b) throw new GameError('Faol jang yo\'q.');
+    $mons = $b['mons'] ?? [$b['mon']];
+    $me = $b['me'];
+    $potionsUsed = max(0, min((int)$p['potions'], $potionsUsed));
+    if ($potionsUsed) q('UPDATE players SET potions=potions-? WHERE id=?', [$potionsUsed, $pid]);
+    $hpLeft = max(0, min($me['hp_max'], $hpLeft));
+
+    if ($result === 'win') {
+        $elapsed = microtime(true) - (float)($b['started'] ?? 0);
+        if ($elapsed < battle_min_time($me, $mons, (bool)$b['night'])) throw new GameError('Jang natijasi tasdiqlanmadi. Qaytadan urinib ko\'ring.');
+        $b['me']['hp'] = max(1, $hpLeft);
+        return array_merge(battle_win(player_get($pid), $b), ['over' => true, 'result' => 'win']);
+    }
+    q('DELETE FROM battles WHERE player_id=?', [$pid]);
+    if ($result === 'flee') {
+        q('UPDATE players SET hp=?, hp_at=? WHERE id=?', [max(1, $hpLeft), time(), $pid]);
+        return ['over' => true, 'result' => 'fled'];
+    }
+    $lost = (int)floor($p['gold'] * 0.1);
+    q('UPDATE players SET hp=?, hp_at=?, gold=gold-? WHERE id=?', [(int)($me['hp_max'] * 0.3), time(), $lost, $pid]);
+    return ['over' => true, 'result' => 'lose', 'gold_lost' => $lost];
+}
+
+/** Eng kuchli o'yinchi ham bundan tezroq yuta olmaydi (zaxira bilan) */
+function battle_min_time(array $me, array $mons, bool $night): float
+{
+    $fx = $me['fx'];
+    $atk = $me['atk'] * (1 + (($fx['dmg'] ?? 0) + ($night ? ($fx['night'] ?? 0) + 10 : 0)) / 100);
+    $t = 0;
+    foreach ($mons as $m) {
+        $perHit = $atk * (100 / (100 + $m['def'] * 0.7)) * 1.1;
+        $dps = $perHit * 4 * (1.5 + ($fx['critx'] ?? 0) / 100) * (1 + ($fx['extra'] ?? 0) / 100) + $me['atk'] * ($fx['burn'] ?? 0) / 100 * 3;
+        $dps += $perHit * ($me['skill']['mult'] ?? 2) * 1.5; // skill zarbasi
+        $t += $m['hp_max'] / max(1, $dps);
+    }
+    return max(3.0, $t * 0.8);
 }
 
 function battle_act(array $p, string $action): array
@@ -228,28 +294,37 @@ function battle_act(array $p, string $action): array
 function battle_win(array $p, array $b): array
 {
     $pid = (int)$p['id'];
-    $mon = $b['mon'];
+    $mons = $b['mons'] ?? [$b['mon']];
     $fx = $b['me']['fx'];
-    $L = $mon['lvl'];
-    $xp = (int)round((15 + $L * 6) * ($mon['boss'] ? 5 : 1) * (1 + ($fx['xp'] ?? 0) / 100));
-    $gold = (int)round((10 + $L * 4) * ($mon['boss'] ? 6 : 1) * (0.8 + rnd() * 0.4) * (1 + ($fx['gold'] ?? 0) / 100));
-    $gems = $mon['boss'] && chance(40) ? mt_rand(1, 3) + intdiv($L, 15) : 0;
-    $potion = chance($mon['boss'] ? 60 : 6) ? 1 : 0;
+    $xp = $gold = $gems = $potion = 0;
+    $isBoss = false;
+    foreach ($mons as $mon) {
+        $L = $mon['lvl'];
+        $k = $mon['boss'] ? 1 : ($mon['rw'] ?? 1) * 1.1;
+        $isBoss = $isBoss || $mon['boss'];
+        $xp += (int)round((15 + $L * 6) * ($mon['boss'] ? 5 : $k) * (1 + ($fx['xp'] ?? 0) / 100));
+        $gold += (int)round((10 + $L * 4) * ($mon['boss'] ? 6 : $k) * (0.8 + rnd() * 0.4) * (1 + ($fx['gold'] ?? 0) / 100));
+        if ($mon['boss'] && chance(40)) $gems += mt_rand(1, 3) + intdiv($L, 15);
+        if (chance($mon['boss'] ? 60 : 6)) $potion++;
+    }
     q('DELETE FROM battles WHERE player_id=?', [$pid]);
-    q('UPDATE players SET hp=?, hp_at=?, gold=gold+?, gems=gems+?, potions=potions+?, kills=kills+1, boss_kills=boss_kills+?, night_kills=night_kills+? WHERE id=?',
-        [max(1, $b['me']['hp']), time(), $gold, $gems, $potion, $mon['boss'] ? 1 : 0, $b['night'] ? 1 : 0, $pid]);
+    q('UPDATE players SET hp=?, hp_at=?, gold=gold+?, gems=gems+?, potions=potions+?, kills=kills+?, boss_kills=boss_kills+?, night_kills=night_kills+? WHERE id=?',
+        [max(1, $b['me']['hp']), time(), $gold, $gems, $potion, count($mons), $isBoss ? 1 : 0, $b['night'] ? count($mons) : 0, $pid]);
     $lv = player_add_xp($pid, $xp);
-    // NFT tushishi
-    $drop = null;
+    // NFT tushishi: har bir maxluqdan alohida imkoniyat, boss — kafolatlangan
+    $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
-    if (chance($mon['boss'] ? 100 : 11 + $luck / 10)) {
+    foreach ($mons as $mon) {
+        if (!chance($mon['boss'] ? 100 : (11 + $luck / 10) * ($mon['rw'] ?? 1))) continue;
         $w = $mon['boss'] ? [18, 34, 30, 13, 4, 1] : [62, 26, 9, 2.5, 0.45, 0.05];
         $w[3] *= 1 + $luck / 100; $w[4] *= 1 + $luck / 80; $w[5] *= 1 + $luck / 60;
-        $drop = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$b['loc']][3]), weighted_pick($w), $mon['boss'] ? 'boss' : 'drop'));
-        if ($drop['rarity'] >= 4) announce_rare(player_get($pid), $drop);
+        $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$b['loc']][3]), weighted_pick($w), $mon['boss'] ? 'boss' : 'drop'));
+        if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);
+        $drops[] = $d;
     }
     $unlock = ability_check_unlock($pid);
-    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drop' => $drop, 'levelup' => $lv['levels'] ? $lv['level'] : 0, 'unlock' => $unlock];
+    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drop' => $drops[0] ?? null, 'drops' => $drops,
+        'kills' => count($mons), 'levelup' => $lv['levels'] ? $lv['level'] : 0, 'unlock' => $unlock];
 }
 
 function item_roll_tpl(int $tier): string
