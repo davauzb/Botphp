@@ -14,7 +14,9 @@ real mijoz ma'lumoti yuklanmadi. Sayt **Cloudflare** ortida.
 | Tekshiruv | Natija |
 |-----------|--------|
 | Path traversal (8 variant, 4 endpoint) | Hammasi **403** — bloklangan |
-| Admin panel (`/admin/*`, 76 endpoint) | HTTPBasic parol bilan |
+| Admin panel (`/admin/*`, 76 endpoint) | **Cloudflare Access (Zero Trust)** + HTTPBasic — ikki qavat |
+| Admin parol sizishi (44 fayl: .env, .git, config, backup, source) | Hammasi **404** — hech biri ochiq emas |
+| Admin brute-force | Mumkin emas — so'rov ilovagacha yetmaydi, CF Access edge'da to'sadi |
 | GET id-endpointlar (48 tadan 34 tasi) | **401** — auth talab qiladi |
 | Id taxmin qilish (`1`, `2`) | **404** — ketma-ket son emas, taxmin qiyin |
 | Maxfiy fayllar (`.env`, `.git`, backup, aws) | Hammasi **404** — ochiq emas |
