@@ -121,18 +121,23 @@ function admin_command(int $uid, string $cmd, string $arg): bool
         case '/gemini': // /gemini AIza...  — Google kalitini saqlash
             if (!empty($GLOBALS['MSG_ID'])) tg('deleteMessage', ['chat_id' => $uid, 'message_id' => $GLOBALS['MSG_ID']]); // kalit chatda qolmasin
             if ($arg === 'off') { meta_set('gemini_key', ''); tg_send($uid, '🎨 Google o\'chirildi, bepul manba ishlatiladi.'); return true; }
-            if (!preg_match('/^AIza[\w\-]{20,}$/', $arg)) { tg_send($uid, "Format: <code>/gemini AIza...</code>\nKalitni aistudio.google.com/apikey dan oling."); return true; }
+            if ($arg === '' && meta_get('gemini_saved')) $arg = (string)meta_get('gemini_saved'); // /gemini — saqlangan kalitni qayta yoqish
+            if (!preg_match('/^(AIza[\w\-]{20,}|AQ\.[\w\-\.]{20,})$/', $arg)) { tg_send($uid, "Format: <code>/gemini AIza...</code>\nKalitni aistudio.google.com/apikey dan oling."); return true; }
             $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1');
             curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['x-goog-api-key: ' . $arg]]);
             curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
             if ($code !== 200) { tg_send($uid, "❌ Google kalitni qabul qilmadi (HTTP $code). Kalitni tekshiring."); return true; }
             meta_set('gemini_key', $arg);
+            meta_set('gemini_saved', $arg);
             tg_send($uid, "✅ Google kaliti saqlandi (xabaringiz xavfsizlik uchun o'chirildi).\n🎨 Namuna chizilmoqda, ~30 soniya...");
             respond_early();
             $err = null;
             $f = image_make('item', 'dragon_fang', 5, $err);
             if ($f) tg_photo_file($uid, $f, "⚫ <b>Ajdar tishi</b> · Taqiqlangan\n\nYoqdimi? Barcha ~215 rasmni chizish uchun /rasmlar yuboring.");
-            else tg_send($uid, "⚠️ Namuna chizilmadi: <code>" . htmlspecialchars((string)$err) . "</code>\n\nBepul limitda rasm modeli yopiq bo'lishi mumkin. Google AI Studio'da billing yoqing yoki /gemini off.");
+            else tg_send($uid, "⚠️ Namuna chizilmadi: <code>" . htmlspecialchars((string)$err) . "</code>\n\n" . (strpos((string)$err, 'HTTP 429') !== false
+                ? "💳 Google bepul tarifda rasm chizishni yopgan (limit 0). aistudio.google.com → <b>Billing</b> → karta ulang (213 rasm ≈ $5–9, bir marta). Keyin /rasmlar yuboring.\nHozircha bepul manba ishlatiladi."
+                : "Kalitni tekshiring yoki /gemini off."));
+            if (!$f && strpos((string)$err, 'HTTP 429') !== false) meta_set('gemini_key', ''); // billing yoqilguncha bepul manbada qolamiz
             return true;
         case '/rasmlar': // barcha rasmlarni qayta chizish
             if ($arg === 'yangi') meta_set('img_ver', (string)((int)meta_get('img_ver', '1') + 1));

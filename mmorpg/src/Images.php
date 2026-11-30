@@ -85,7 +85,18 @@ function gemini_key(): string
 
 function gemini_image(string $prompt, string $aspect, ?string &$err = null): ?string
 {
-    $model = (string)meta_get('gemini_model', 'gemini-2.5-flash-image');
+    // Avval ishlagan model, keyin boshqalari
+    $models = array_unique(array_filter([(string)meta_get('gemini_model', ''), 'gemini-2.5-flash-image', 'gemini-3.1-flash-image', 'gemini-3-pro-image']));
+    foreach ($models as $m) {
+        $bin = gemini_image_model($m, $prompt, $aspect, $err);
+        if ($bin !== null) { meta_set('gemini_model', $m); return $bin; }
+        if (strpos((string)$err, 'HTTP 400') !== false && strpos((string)$err, 'API key') !== false) break;
+    }
+    return null;
+}
+
+function gemini_image_model(string $model, string $prompt, string $aspect, ?string &$err = null): ?string
+{
     $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent");
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 90,
