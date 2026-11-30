@@ -30,8 +30,8 @@ O'yinchi paket tanlaydi va unga **noyob summa** beriladi (masalan 10 000 emas, 1
 Humobot xabari botga 3 xil yo'l bilan yetishi mumkin:
 | Usul | Sozlash |
 |---|---|
-| **Kanal/guruh** | Humobot xabarlari forward qilinadigan kanalga botni admin qiling, `payment.listen_chat_id` ga kanal ID sini yozing |
-| **HTTP webhook** | Boshqa botingiz yoki skriptingiz `POST https://sayt.uz/mmorpg/pay.php` ga `secret` va `text` (xabar matni) yoki `amount` yuboradi |
+| **Kanal/guruh** | Humobot xabarlari tushadigan kanalga botni admin qilib qo'shing, o'zi ulanadi |
+| **HTTP webhook** | Boshqa botingiz `/sozlamalar` ko'rsatgan havolaga `text` (xabar matni) yoki `amount` yuboradi |
 | **Qo'lda forward** | Admin Humobot xabarini botga forward qiladi |
 
 Misol: `curl -X POST https://sayt.uz/mmorpg/pay.php -H "X-Pay-Secret: PAY_SECRET" --data-urlencode "text=➕ 10 437.00 UZS"`
