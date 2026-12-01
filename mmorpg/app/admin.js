@@ -95,7 +95,7 @@
     const list = r.list.filter(a => a.k === A.artKind && (!A.artFilter || a.name.toLowerCase().includes(A.artFilter.toLowerCase())));
     const counts = r.list.reduce((m, a) => (m[a.src] = (m[a.src] || 0) + 1, m), {});
     body.innerHTML = `
-      <div class="panel"><div class="row between"><b>Manba: ${{ gemini: '🟦 Google Gemini', cloudflare: '☁️ Cloudflare FLUX', pollinations: '🌸 pollinations (bepul)' }[r.provider]}</b><small>${Object.entries(counts).map(([k, v]) => SRC[k][0] + ' ' + v).join(' · ')}</small></div>
+      <div class="panel"><div class="row between"><b>Manba: ${{ gemini: '🟦 Google Gemini', cloudflare: '☁️ Cloudflare FLUX', pollinations_pro: '🌸 Pollinations Pro', pollinations: '🌸 pollinations (bepul)' }[r.provider]}</b><small>${Object.entries(counts).map(([k, v]) => SRC[k][0] + ' ' + v).join(' · ')}</small></div>
         ${job.running ? `<div class="lbl"><span>🎨 Chizilmoqda...</span><span>${job.done}/${job.total}</span></div><div class="bar prog"><i style="width:${job.done / job.total * 100}%"></i></div>` : ''}
         <div class="grid2" style="margin-top:10px"><button class="btn main" id="ag">🤖 Yetishmaganlarini AI bilan chizish</button><button class="btn" id="at">🧪 Sinov rasmi</button></div>
         <p class="muted" style="margin:8px 0 0">💡 Leonardo / Bing / Higgsfield'da chizing: rasm ostidagi <b>📋 Prompt</b>ni nusxalang, saytga qo'ying, tayyor rasmni <b>⬆️ Yuklash</b> bilan qo'ying.</p></div>
@@ -161,9 +161,12 @@
         <div class="copy" id="s-pay" style="font-size:11px">🔗 ${esc(s.pay_url)}</div><small>Boshqa botlaringiz uchun HTTP to'lov manzili (bosib nusxalang)</small></div>
       <div class="panel"><h3>🎨 AI rasm manbalari</h3>
         <p class="muted">Hozir: <b>${esc(s.provider)}</b></p>
+        <label>🌸 Pollinations kaliti ${s.pollinations ? '(' + esc(s.pollinations) + ')' : ''}<input id="s-pk" placeholder="sk_... yoki pk_..." autocomplete="off"></label>
+        <label>🌸 Pollinations modeli<select id="s-pm">${['flux', 'turbo', 'kontext', 'gptimage', 'seedream', 'nanobanana'].concat(['flux', 'turbo', 'kontext', 'gptimage', 'seedream', 'nanobanana'].includes(s.poll_model) ? [] : [s.poll_model]).map(m => `<option ${s.poll_model === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label>🟦 Google Gemini kaliti ${s.gemini ? '(' + esc(s.gemini) + ')' : ''}<input id="s-gem" placeholder="AIza... yoki AQ..." autocomplete="off"></label>
         <label style="margin-top:8px;display:block">☁️ Cloudflare ${s.cloudflare ? '(' + esc(s.cloudflare) + ')' : ''}</label>
         <div class="grid2"><input id="s-cfa" placeholder="Account ID" autocomplete="off"><input id="s-cft" placeholder="API Token" autocomplete="off"></div>
+        ${s.pollinations ? '<button class="btn" id="s-pkoff" style="margin-top:8px;width:100%">Pollinations kalitini o\'chirish</button>' : ''}
         <div class="grid2" style="margin-top:8px">${s.gemini ? '<button class="btn" id="s-gemoff">Gemini o\'chirish</button>' : '<span></span>'}${s.cloudflare ? '<button class="btn" id="s-cfoff">Cloudflare o\'chirish</button>' : ''}</div></div>
       <div class="panel"><h3>🔄 Yangilash</h3><label>GitHub branch (bo'sh = avtomatik)<input id="s-branch" value="${esc(s.update_branch)}" placeholder="main"></label></div>
       <button class="btn main block" id="s-save">💾 Saqlash</button>
@@ -172,9 +175,11 @@
     const g = id => body.querySelector(id);
     g('#s-save').onclick = async () => {
       await api('adm_settings_save', { card_number: g('#s-card').value, card_holder: g('#s-holder').value, stars: g('#s-stars').checked, update_branch: g('#s-branch').value,
+        poll_key: g('#s-pk').value.trim() || undefined, poll_model: g('#s-pm').value,
         gemini: g('#s-gem').value.trim() || undefined, cf_account: g('#s-cfa').value.trim() || undefined, cf_token: g('#s-cft').value.trim() || undefined });
       toast('✅ Saqlandi'); settings(body);
     };
+    if (g('#s-pkoff')) g('#s-pkoff').onclick = async () => { await api('adm_settings_save', { poll_key: 'off' }); toast('Pollinations kaliti o\'chirildi'); settings(body); };
     if (g('#s-gemoff')) g('#s-gemoff').onclick = async () => { await api('adm_settings_save', { gemini: 'off' }); toast('Gemini o\'chirildi'); settings(body); };
     if (g('#s-cfoff')) g('#s-cfoff').onclick = async () => { await api('adm_settings_save', { cloudflare: 'off' }); toast('Cloudflare o\'chirildi'); settings(body); };
   }

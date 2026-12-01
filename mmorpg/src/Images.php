@@ -54,6 +54,7 @@ function image_provider(): string
 {
     if ((string)(cfg('gemini_key') ?: meta_get('gemini_key', '')) !== '') return 'gemini';
     if (meta_get('cf_account') && meta_get('cf_token')) return 'cloudflare';
+    if (meta_get('poll_key')) return 'pollinations_pro';
     return 'pollinations';
 }
 
@@ -135,7 +136,7 @@ function image_make(string $k, string $id, int $r, ?string &$err = null): ?strin
     [$prompt, $w, $h, $ar] = $spec;
     $prov = image_provider();
     $bin = $prov === 'gemini' ? gemini_image($prompt, $ar, $err) : ($prov === 'cloudflare' ? cloudflare_image($prompt, $err) : null);
-    if ($bin === null && $prov === 'pollinations') $bin = pollinations_image($prompt, $w, $h, abs(crc32("$k|$id|$r")) % 1000000, $err);
+    if ($bin === null && ($prov === 'pollinations' || $prov === 'pollinations_pro')) $bin = pollinations_image($prompt, $w, $h, abs(crc32("$k|$id|$r")) % 1000000, $err);
     if ($bin === null) return null;
     $bin = image_to_jpeg($bin, $w, $h);
     file_put_contents($file . '.tmp', $bin);
@@ -188,17 +189,35 @@ function gemini_image_model(string $model, string $prompt, string $aspect, ?stri
     return null;
 }
 
+/**
+ * 🌸 Pollinations. Kalit bo'lsa (enter.pollinations.ai) — logosiz, limitsiz, barcha modellar.
+ * Avval yangi gen.pollinations.ai API, ishlamasa — klassik image.pollinations.ai.
+ * Kalit Authorization: Bearer sarlavhasida yuboriladi (URL'ga yozilmaydi).
+ */
 function pollinations_image(string $prompt, int $w, int $h, int $seed, ?string &$err = null): ?string
 {
-    $url = 'https://image.pollinations.ai/prompt/' . rawurlencode($prompt) . "?width=$w&height=$h&seed=$seed&nologo=true&model=flux";
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 60, CURLOPT_USERAGENT => 'botphp-mmorpg']);
-    $bin = curl_exec($ch);
-    $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    if ($code === 200 && $bin && strlen($bin) > 2000 && strpos($type, 'image/') === 0) return $bin;
-    $err = "pollinations HTTP $code";
+    $key = (string)meta_get('poll_key', '');
+    $model = (string)meta_get('poll_model', 'flux');
+    $q = http_build_query(['width' => $w, 'height' => $h, 'seed' => $seed, 'model' => $model, 'nologo' => 'true', 'enhance' => 'false', 'safe' => 'false']);
+    $p = rawurlencode(mb_substr($prompt, 0, 1500));
+    $urls = $key ? ["https://gen.pollinations.ai/image/$p?$q", "https://image.pollinations.ai/prompt/$p?$q"] : ["https://image.pollinations.ai/prompt/$p?$q"];
+    $errs = [];
+    foreach ($urls as $url) {
+        $ch = curl_init($url);
+        $hdr = ['User-Agent: botphp-mmorpg', 'Accept: image/*'];
+        if ($key) $hdr[] = 'Authorization: Bearer ' . $key;
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 120, CURLOPT_HTTPHEADER => $hdr]);
+        $bin = curl_exec($ch);
+        $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code === 200 && $bin && strlen($bin) > 2000 && strpos($type, 'image/') === 0) return $bin;
+        $msg = '';
+        if ($bin && strpos($type, 'json') !== false) { $j = json_decode($bin, true); $msg = $j['error']['message'] ?? $j['error'] ?? $j['message'] ?? ''; if (is_array($msg)) $msg = json_encode($msg); }
+        elseif ($bin && strlen($bin) < 400) $msg = trim(strip_tags($bin));
+        $errs[] = parse_url($url, PHP_URL_HOST) . " HTTP $code" . ($msg ? ": $msg" : '');
+    }
+    $err = 'Pollinations — ' . implode(' | ', $errs);
     return null;
 }
 
@@ -241,7 +260,7 @@ function image_generate_all(int $chatId): void
     $ok = $fail = $skip = 0;
     $lastErr = '';
     $t0 = time();
-    $msg = $chatId ? tg_send($chatId, "🎨 Rasmlar chizilmoqda: 0 / $total\nManba: " . ['gemini' => 'Google Gemini', 'cloudflare' => 'Cloudflare FLUX', 'pollinations' => 'pollinations.ai'][image_provider()]) : null;
+    $msg = $chatId ? tg_send($chatId, "🎨 Rasmlar chizilmoqda: 0 / $total\nManba: " . ['gemini' => 'Google Gemini', 'cloudflare' => 'Cloudflare FLUX', 'pollinations_pro' => 'Pollinations Pro (' . meta_get('poll_model', 'flux') . ')', 'pollinations' => 'pollinations.ai'][image_provider()]) : null;
     meta_set('art_job', json_encode(['total' => $total, 'done' => 0, 'ok' => 0, 'fail' => 0, 'at' => time(), 'running' => true]));
     $mid = $msg['result']['message_id'] ?? 0;
     foreach ($all as $i => [$k, $id, $r]) {

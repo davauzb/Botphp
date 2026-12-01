@@ -96,6 +96,8 @@ function admin_api(int $uid, string $a, array $d): array
                 'pay_url' => rtrim((string)cfg('base_url'), '/') . '/pay.php?secret=' . cfg('payment.secret'),
                 'gemini' => $gk ? substr($gk, 0, 6) . '…' . substr($gk, -4) : '',
                 'cloudflare' => meta_get('cf_account') ? substr((string)meta_get('cf_account'), 0, 6) . '…' : '',
+                'pollinations' => meta_get('poll_key') ? substr((string)meta_get('poll_key'), 0, 5) . '…' . substr((string)meta_get('poll_key'), -4) : '',
+                'poll_model' => (string)meta_get('poll_model', 'flux'),
                 'provider' => image_provider(), 'update_branch' => (string)meta_get('update_branch', ''),
                 'base_url' => cfg('base_url'), 'bot' => cfg('bot_username'),
             ];
@@ -117,6 +119,8 @@ function admin_api(int $uid, string $a, array $d): array
                 meta_set('cf_account', trim((string)$d['cf_account']));
                 meta_set('cf_token', trim((string)$d['cf_token']));
             }
+            if (!empty($d['poll_key'])) meta_set('poll_key', $d['poll_key'] === 'off' ? '' : trim((string)$d['poll_key']));
+            if (!empty($d['poll_model'])) meta_set('poll_model', preg_replace('/[^a-z0-9\-_.]/i', '', (string)$d['poll_model']));
             if (($d['cloudflare'] ?? '') === 'off') { meta_set('cf_account', ''); meta_set('cf_token', ''); }
             return admin_api($uid, 'adm_settings', []);
 
@@ -124,7 +128,7 @@ function admin_api(int $uid, string $a, array $d): array
             $err = null;
             $prov = image_provider();
             $spec = image_spec('item', 'dragon_fang', 5);
-            $bin = $prov === 'gemini' ? gemini_image($spec[0], '1:1', $err) : ($prov === 'cloudflare' ? cloudflare_image($spec[0], $err) : pollinations_image($spec[0], 512, 512, 7, $err));
+            $bin = $prov === 'gemini' ? gemini_image($spec[0], '1:1', $err) : ($prov === 'cloudflare' ? cloudflare_image($spec[0], $err) : pollinations_image($spec[0], 512, 512, mt_rand(1, 99999), $err));
             if (!$bin) throw new GameError('Sinov rasmi chizilmadi: ' . $err);
             return ['provider' => $prov, 'image' => 'data:image/jpeg;base64,' . base64_encode(image_to_jpeg($bin, 512, 512))];
 

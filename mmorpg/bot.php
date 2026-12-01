@@ -145,6 +145,31 @@ function admin_command(int $uid, string $cmd, string $arg): bool
                 : "Kalitni tekshiring yoki /gemini off."));
             if (!$f && strpos((string)$err, 'HTTP 429') !== false) meta_set('gemini_key', ''); // billing yoqilguncha bepul manbada qolamiz
             return true;
+        case '/pollinations': // /pollinations KALIT [model]
+            if (!empty($GLOBALS['MSG_ID'])) tg('deleteMessage', ['chat_id' => $uid, 'message_id' => $GLOBALS['MSG_ID']]);
+            if ($arg === 'off') { meta_set('poll_key', ''); tg_send($uid, '🌸 Pollinations kaliti o\'chirildi (bepul rejim).'); return true; }
+            $pp = preg_split('/\s+/', $arg);
+            if ($pp[0] === '' ) { tg_send($uid, "Format: <code>/pollinations KALIT</code> yoki <code>/pollinations KALIT model</code>\nModellar: flux, turbo, kontext, gptimage, seedream, nanobanana\nKalit: enter.pollinations.ai"); return true; }
+            if (!preg_match('/^[\w\-\.]{8,}$/', $pp[0])) {
+                // faqat model almashtirish: /pollinations model gptimage
+                tg_send($uid, '❌ Kalit formati noto\'g\'ri.'); return true;
+            }
+            meta_set('poll_key', $pp[0]);
+            if (!empty($pp[1])) meta_set('poll_model', preg_replace('/[^a-z0-9\-_.]/i', '', $pp[1]));
+            if (gemini_key() || meta_get('cf_account')) tg_send($uid, 'ℹ️ Gemini yoki Cloudflare ham yoqilgan — ular ustun turadi. Pollinations ishlashi uchun: /gemini off va /cloudflare off');
+            tg_send($uid, "✅ Pollinations saqlandi (xabaringiz o'chirildi). Model: <b>" . htmlspecialchars((string)meta_get('poll_model', 'flux')) . "</b>\n🎨 Namuna chizilmoqda...");
+            respond_early();
+            $err = null;
+            $bin = pollinations_image(image_spec('item', 'dragon_fang', 5)[0], 512, 512, mt_rand(1, 99999), $err);
+            if ($bin) {
+                $tmp = ROOT . '/data/tmp_sample.jpg';
+                file_put_contents($tmp, image_to_jpeg($bin, 512, 512));
+                tg_photo_file($uid, $tmp, "🌸 Pollinations namunasi (" . htmlspecialchars((string)meta_get('poll_model', 'flux')) . ")\n\nYoqsa: /rasmlar yangi — barcha rasmlarni chizish\nBoshqa model: <code>/pollinations KALIT gptimage</code>");
+                @unlink($tmp);
+            } else {
+                tg_send($uid, '⚠️ Pollinations xatosi: <code>' . htmlspecialchars((string)$err) . '</code>');
+            }
+            return true;
         case '/cloudflare': // /cloudflare ACCOUNT_ID API_TOKEN
             if (!empty($GLOBALS['MSG_ID'])) tg('deleteMessage', ['chat_id' => $uid, 'message_id' => $GLOBALS['MSG_ID']]);
             if ($arg === 'off') { meta_set('cf_account', ''); meta_set('cf_token', ''); tg_send($uid, '☁️ Cloudflare o\'chirildi.'); return true; }
@@ -206,7 +231,7 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             tg_send($uid, "📣 Yuborildi: ✅ {$r['ok']} · 🚫 {$r['fail']}");
             return true;
         case '/admin':
-            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/gemini KALIT — Google bilan pro rasmlar\n/cloudflare ID TOKEN — bepul AI rasmlar\n📷 Rasm + izoh <code>/art item dragon_fang 5</code> — rasmni almashtirish\n👑 To'liq boshqaruv: WebApp → Uy → «Admin panel»\n/rasmlar — barcha rasmlarni chizish\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
+            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/gemini KALIT — Google bilan pro rasmlar\n/pollinations KALIT [model] — Pollinations Pro rasmlar\n/cloudflare ID TOKEN — bepul AI rasmlar\n📷 Rasm + izoh <code>/art item dragon_fang 5</code> — rasmni almashtirish\n👑 To'liq boshqaruv: WebApp → Uy → «Admin panel»\n/rasmlar — barcha rasmlarni chizish\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
             return true;
     }
     return false;

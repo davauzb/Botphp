@@ -282,7 +282,7 @@ function img_url(string $kind, string $id, int $rarity = 0): string
         return $base . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity . '&c=' . meta_get('art_ver', '0');
     }
     // 1) AI (Google / Cloudflare) bilan chizilgan rasm tayyor bo'lsa — o'sha
-    if (image_provider() !== 'pollinations' && is_file(image_file($kind, $id, $rarity))) {
+    if (image_provider() !== 'pollinations' && is_file(image_file($kind, $id, $rarity))) { // gemini / cloudflare / pollinations_pro
         return $base . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity . '&v=' . image_ver() . 'g';
     }
     // 2) Qo'lda chizilgan vektor san'at (assets/art)
