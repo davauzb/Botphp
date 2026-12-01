@@ -1,0 +1,17 @@
+DirectoryIndex index.php
+<IfModule mod_mime.c>
+  AddType image/svg+xml .svg
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/svg+xml "access plus 30 days"
+</IfModule>
+<FilesMatch "^(config\.php|config\.example\.php|version\.txt|changelog\.txt|README\.md|package\.json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

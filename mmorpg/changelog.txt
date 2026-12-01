@@ -1,0 +1,32 @@
+✨ Yangi dizayn: Uyg'onish marosimi
+• Runa portali, oltin-obsidian ramkalar, har stixiyaning o'z tugmasi
+
+🎨 Rasm sifati yaxshilandi
+• Yangi AI rasmlar va tuzatishlar
+
+🗺 YANGI: Ochiq dunyo!
+• Xaritada joystik bilan erkin yuring, maxluqlar aylanib yuradi va sizni ko'rsa hujum qiladi
+• Boshqa o'yinchilarni shu joyda ko'rasiz va ularga 👋 emotsiya yuborasiz
+• ⭐ Elita maxluqlar, to'lqinlar, mini-xarita
+• Jang → 🗺 Sarguzasht
+
+🎨 Butunlay yangi dizayn!
+• 213 ta qo'lda chizilgan rasm: har bir qurol, zirh, tumor va uzuk 6 xil kamyoblikda
+• 24 ta maxluq jangda haqiqiy sprite bo'lib chiqadi
+• Yangi jang fonlari, qahramon portretlari, sandiqlar va qobiliyat emblemalari
+
+🎨 Yangi pro darajadagi rasmlar!
+• Barcha qurollar, maxluqlar, joylar va qobiliyatlar Google AI orqali qayta chizildi
+
+⚔️ Jang endi haqiqiy o'yin!
+• Qahramonni o'zingiz boshqarasiz: yurish, 3 zarbali combo, chetlanish
+• Har stixiyaning o'z skilli: 🔥 olov shari, 🌊 muz to'lqini, ⚡ chaqmoq, 🌑 soya sakrashi
+• Maxluqlar «!» bilan ogohlantiradi — aynan o'sha payt chetlansangiz MUKAMMAL, keyingi zarba kritik
+• Bir vaqtda 1–3 ta maxluq, bosslar yordamchilari bilan, 3 xil hujum va g'azab rejimi
+
+✨ Birinchi versiya:
+• 🔮 Uyg'onish marosimi va 25 ta sirli qobiliyat
+• 💠 NFT qurol-aslahalar (6 xil kamyoblik)
+• ⚔️ Ov, boss, 🤺 PvP arena
+• 🏪 NFT bozori, 🔨 temirchi
+• 💎 Avtomatik donat (karta va Telegram Stars)
