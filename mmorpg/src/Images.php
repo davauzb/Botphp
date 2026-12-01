@@ -52,7 +52,71 @@ function image_ver(): string
 
 function image_provider(): string
 {
-    return (string)(cfg('gemini_key') ?: meta_get('gemini_key', '')) !== '' ? 'gemini' : 'pollinations';
+    if ((string)(cfg('gemini_key') ?: meta_get('gemini_key', '')) !== '') return 'gemini';
+    if (meta_get('cf_account') && meta_get('cf_token')) return 'cloudflare';
+    return 'pollinations';
+}
+
+/** ☁️ Cloudflare Workers AI (bepul kunlik limit, FLUX modeli) */
+function cloudflare_image(string $prompt, ?string &$err = null): ?string
+{
+    $acc = (string)meta_get('cf_account');
+    $model = (string)meta_get('cf_model', '@cf/black-forest-labs/flux-1-schnell');
+    $ch = curl_init("https://api.cloudflare.com/client/v4/accounts/$acc/ai/run/$model");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 90,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . meta_get('cf_token')],
+        CURLOPT_POSTFIELDS => json_encode(['prompt' => mb_substr($prompt, 0, 2000), 'steps' => 8])]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+    curl_close($ch);
+    if ($code === 200 && strpos($type, 'image/') === 0) return $res;
+    $j = json_decode((string)$res, true);
+    if ($code === 200 && !empty($j['result']['image'])) return base64_decode($j['result']['image']);
+    $err = "Cloudflare HTTP $code: " . ($j['errors'][0]['message'] ?? 'javob yo\'q');
+    return null;
+}
+
+// ---------- 🖼 Admin yuklagan rasmlar (eng yuqori ustuvorlik) ----------
+function art_slug(string $s): string
+{
+    return trim(preg_replace('/[^a-z0-9]+/', '_', str_replace(["'", 'ʻ', 'ʼ', '`', '’'], '', mb_strtolower($s))), '_');
+}
+function custom_art_file(string $k, string $id, int $r): string
+{
+    return ROOT . '/data/art/' . $k . '_' . art_slug($id) . '_' . $r . '.jpg';
+}
+/** $r = -1 bo'lsa barcha kamyobliklarga (0..5) qo'yiladi */
+function custom_art_save(string $k, string $id, int $r, string $bin): int
+{
+    if (!image_spec($k, $id, max(0, $r))) throw new GameError('Bunday rasm turi yo\'q.');
+    [, $w, $h] = image_spec($k, $id, max(0, $r));
+    $jpg = image_to_jpeg($bin, $w, $h);
+    if (strlen($jpg) < 500) throw new GameError('Rasm o\'qilmadi.');
+    if (!is_dir(ROOT . '/data/art')) @mkdir(ROOT . '/data/art', 0775, true);
+    $rs = $r < 0 ? ($k === 'item' ? [0, 1, 2, 3, 4, 5] : [art_default_r($k, $id)]) : [$r];
+    foreach ($rs as $rr) file_put_contents(custom_art_file($k, $id, $rr), $jpg);
+    meta_set('art_ver', (string)((int)meta_get('art_ver', '0') + 1));
+    return count($rs);
+}
+function art_default_r(string $k, string $id): int
+{
+    if ($k === 'abil') return ABILITIES[$id][2] ?? 0;
+    if ($k === 'chest') return $id === 'royal' ? 3 : ($id === 'crystal' ? 2 : 0);
+    if ($k === 'mon') { foreach (LOCATIONS as $l) if ($l[5] === $id) return 3; }
+    return 0;
+}
+
+/** Admin panel uchun barcha rasmlar ro'yxati: joriy manba va tayyor prompt bilan */
+function art_catalog(): array
+{
+    $out = [];
+    foreach (image_all() as [$k, $id, $r]) {
+        $src = is_file(custom_art_file($k, $id, $r)) ? 'custom' : (is_file(image_file($k, $id, $r)) ? 'ai' : (isset(art_manifest()["$k|$id|$r"]) ? 'svg' : 'auto'));
+        $name = $k === 'item' ? ITEMS[$id][1] . ' · ' . RARITIES[$r]['name'] : ($k === 'abil' ? ABILITIES[$id][0] : ($k === 'loc' ? LOCATIONS[$id][0] : ($k === 'chest' ? CHESTS[$id][0] : ($k === 'hero' ? ELEMENTS[$id]['name'] . ' qahramon' : $id))));
+        $out[] = ['k' => $k, 'id' => $id, 'r' => $r, 'name' => $name, 'src' => $src, 'url' => img_url($k, $id, $r), 'prompt' => image_spec($k, $id, $r)[0]];
+    }
+    return $out;
 }
 
 function image_file(string $k, string $id, int $r): string
@@ -69,8 +133,9 @@ function image_make(string $k, string $id, int $r, ?string &$err = null): ?strin
     if (is_file($file)) return $file;
     if (!is_dir(dirname($file))) @mkdir(dirname($file), 0775, true);
     [$prompt, $w, $h, $ar] = $spec;
-    $bin = image_provider() === 'gemini' ? gemini_image($prompt, $ar, $err) : null;
-    if ($bin === null && image_provider() !== 'gemini') $bin = pollinations_image($prompt, $w, $h, abs(crc32("$k|$id|$r")) % 1000000, $err);
+    $prov = image_provider();
+    $bin = $prov === 'gemini' ? gemini_image($prompt, $ar, $err) : ($prov === 'cloudflare' ? cloudflare_image($prompt, $err) : null);
+    if ($bin === null && $prov === 'pollinations') $bin = pollinations_image($prompt, $w, $h, abs(crc32("$k|$id|$r")) % 1000000, $err);
     if ($bin === null) return null;
     $bin = image_to_jpeg($bin, $w, $h);
     file_put_contents($file . '.tmp', $bin);
@@ -176,7 +241,8 @@ function image_generate_all(int $chatId): void
     $ok = $fail = $skip = 0;
     $lastErr = '';
     $t0 = time();
-    $msg = tg_send($chatId, "🎨 Rasmlar chizilmoqda: 0 / $total\nManba: " . (image_provider() === 'gemini' ? 'Google Gemini' : 'pollinations.ai'));
+    $msg = $chatId ? tg_send($chatId, "🎨 Rasmlar chizilmoqda: 0 / $total\nManba: " . ['gemini' => 'Google Gemini', 'cloudflare' => 'Cloudflare FLUX', 'pollinations' => 'pollinations.ai'][image_provider()]) : null;
+    meta_set('art_job', json_encode(['total' => $total, 'done' => 0, 'ok' => 0, 'fail' => 0, 'at' => time(), 'running' => true]));
     $mid = $msg['result']['message_id'] ?? 0;
     foreach ($all as $i => [$k, $id, $r]) {
         if (is_file(image_file($k, $id, $r))) { $skip++; continue; }
@@ -189,6 +255,7 @@ function image_generate_all(int $chatId): void
             if (preg_match('/HTTP (429|403|400)/', $lastErr) && $fail >= 3 && $ok === 0) break;
             if (strpos($lastErr, 'HTTP 429') !== false) sleep(20);
         }
+        if ($i % 5 === 4) meta_set('art_job', json_encode(['total' => $total, 'done' => $i + 1, 'ok' => $ok, 'fail' => $fail, 'at' => time(), 'running' => true, 'err' => $lastErr]));
         if ($mid && ($i % 10 === 9)) {
             tg('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid,
                 'text' => "🎨 Rasmlar chizilmoqda: " . ($i + 1) . " / $total\n✅ $ok · ⏭ $skip · ❌ $fail"]);
@@ -199,5 +266,6 @@ function image_generate_all(int $chatId): void
     $text = "🎨 <b>Tayyor!</b> ($min daq)\n✅ Yangi: $ok\n⏭ Avvaldan bor: $skip\n❌ Xato: $fail";
     if ($lastErr) $text .= "\n\nOxirgi xato: <code>" . htmlspecialchars(mb_substr($lastErr, 0, 300)) . '</code>';
     if ($fail && strpos($lastErr, '429') !== false) $text .= "\n\n⏳ Google limiti tugadi. Ertaga yana /rasmlar yuboring — tayyor rasmlar saqlanadi, faqat qolganlari chiziladi.";
-    tg_send($chatId, $text, kb_webapp('🎮 O\'yinda ko\'rish'));
+    meta_set('art_job', json_encode(['total' => $total, 'done' => $total, 'ok' => $ok, 'fail' => $fail, 'at' => time(), 'running' => false, 'err' => $lastErr]));
+    if ($chatId) tg_send($chatId, $text, kb_webapp('🎮 O\'yinda ko\'rish'));
 }

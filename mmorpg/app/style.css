@@ -214,3 +214,37 @@ input:focus{border-color:var(--accent)}
 .f-act button b{position:absolute;right:6px;bottom:4px;font-size:10px;background:#000a;border-radius:6px;padding:0 4px}
 .f-act .cd{position:absolute;left:0;right:0;bottom:0;background:#000b;pointer-events:none}
 .f-help{text-align:center;color:var(--muted);font-size:11px;margin:10px 0 0}
+
+/* ---------- 🗺 ochiq dunyo ---------- */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:-4px 0 12px}
+.modes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.modes b{display:block;font-size:12px}.modes small{font-size:10px;color:var(--muted);line-height:1.2;display:block;margin-top:2px}
+.loc .acts{flex-wrap:wrap}
+.wrl{user-select:none;-webkit-user-select:none;touch-action:none;margin:-6px -2px 0}
+.w-stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 40px #0008;touch-action:none}
+.w-stage canvas#w-cv{display:block;width:100%}
+.w-hud{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.w-me{flex:1;max-width:220px;background:rgba(10,8,20,.6);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.w-me b{font-size:12px}.w-me small{display:block;font-size:10px;color:#cfc8ee;margin-top:3px}
+#w-map{width:96px;height:96px;border-radius:12px;border:1px solid var(--line)}
+.w-top{position:absolute;right:8px;top:112px;display:flex;flex-direction:column;gap:6px}
+.w-top button{width:38px;height:38px;border-radius:12px;background:rgba(10,8,20,.7);border:1px solid var(--line);font-size:18px}
+.w-emotes{position:absolute;right:52px;top:112px;display:grid;grid-template-columns:repeat(4,38px);gap:4px;background:rgba(10,8,20,.85);border:1px solid var(--line);border-radius:12px;padding:6px}
+.w-emotes button{width:38px;height:38px;font-size:20px;border-radius:8px}
+.w-emotes button:active{background:var(--panel2)}
+.w-loot{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column-reverse;gap:4px;pointer-events:none;max-width:70%}
+.w-loot div{background:rgba(10,8,20,.75);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;animation:fade .3s}
+.w-joy{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:none}
+.w-joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c79bff,#6b3ad1);box-shadow:0 4px 14px #0008}
+.w-wave{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,340px);background:rgba(16,12,30,.92);border:1px solid var(--accent);border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.w-wave .row{justify-content:center;margin-top:6px;flex-wrap:wrap}
+.w-ctl{justify-content:space-between}
+.w-hint{color:var(--muted);font-size:11px;max-width:120px;line-height:1.3}
+
+/* ---------- 👑 admin ---------- */
+.adm label{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+.adm label input,.adm label select{margin-top:4px}
+.adm select{background:#0006;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px}
+.adm .lb{cursor:pointer}
+.adm .cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.adm code{background:#0006;padding:1px 5px;border-radius:5px;font-size:11px}

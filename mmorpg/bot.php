@@ -48,12 +48,18 @@ function handle_update(array $u): void
         return;
     }
 
+    // 🖼 Admin rasm yuborsa: izohda "/art item dragon_fang 5" (kamyoblik yozilmasa — hammasiga)
+    if (is_admin($uid) && (isset($m['photo']) || isset($m['document']))) {
+        admin_art_from_message($uid, $m);
+        return;
+    }
     $cmd = strtolower(explode(' ', explode('@', $text)[0])[0]);
     $arg = trim(substr($text, strlen(explode(' ', $text)[0])));
 
     if (is_admin($uid) && admin_command($uid, $cmd, $arg)) return;
 
     $p = player_touch($m['from'] + ['start_param' => $cmd === '/start' ? $arg : '']);
+    if (!empty($p['banned'])) { tg_send($uid, '⛔ Hisobingiz bloklangan.'); return; }
     if (is_admin($uid) && $cmd === '/start' && (!cfg('payment.card_number') || !cfg('payment.listen_chat_id'))) {
         tg_send($uid, "👑 Siz adminsiz.\n\n" . admin_setup_hint());
     }
@@ -139,6 +145,26 @@ function admin_command(int $uid, string $cmd, string $arg): bool
                 : "Kalitni tekshiring yoki /gemini off."));
             if (!$f && strpos((string)$err, 'HTTP 429') !== false) meta_set('gemini_key', ''); // billing yoqilguncha bepul manbada qolamiz
             return true;
+        case '/cloudflare': // /cloudflare ACCOUNT_ID API_TOKEN
+            if (!empty($GLOBALS['MSG_ID'])) tg('deleteMessage', ['chat_id' => $uid, 'message_id' => $GLOBALS['MSG_ID']]);
+            if ($arg === 'off') { meta_set('cf_account', ''); meta_set('cf_token', ''); tg_send($uid, '☁️ Cloudflare o\'chirildi.'); return true; }
+            $pp = preg_split('/\s+/', $arg);
+            if (count($pp) < 2) { tg_send($uid, "Format: <code>/cloudflare ACCOUNT_ID API_TOKEN</code>\n\ndash.cloudflare.com → AI → Workers AI → «Use REST API» bo'limidan oling."); return true; }
+            meta_set('cf_account', $pp[0]); meta_set('cf_token', $pp[1]);
+            if (gemini_key()) tg_send($uid, 'ℹ️ Google kaliti ham bor — u ustun turadi. Cloudflare ishlashi uchun: /gemini off');
+            tg_send($uid, "✅ Cloudflare saqlandi (xabaringiz o'chirildi).\n🎨 Namuna chizilmoqda...");
+            respond_early();
+            $err = null;
+            $bin = cloudflare_image(image_spec('item', 'dragon_fang', 5)[0], $err);
+            if ($bin) {
+                $tmp = ROOT . '/data/tmp_sample.jpg';
+                file_put_contents($tmp, image_to_jpeg($bin, 512, 512));
+                tg_photo_file($uid, $tmp, "☁️ Cloudflare namunasi\n\nYoqsa: /rasmlar — barcha rasmlarni chizish (limit tugasa ertaga davom etadi).");
+                @unlink($tmp);
+            } else {
+                tg_send($uid, '⚠️ Cloudflare xatosi: <code>' . htmlspecialchars((string)$err) . '</code>');
+            }
+            return true;
         case '/rasmlar': // barcha rasmlarni qayta chizish
             if ($arg === 'yangi') meta_set('img_ver', (string)((int)meta_get('img_ver', '1') + 1));
             tg_send($uid, "🎨 Boshlandi. Tayyor rasmlar saqlanib qoladi.\n(Hammasini noldan chizish: <code>/rasmlar yangi</code>)");
@@ -180,7 +206,7 @@ function admin_command(int $uid, string $cmd, string $arg): bool
             tg_send($uid, "📣 Yuborildi: ✅ {$r['ok']} · 🚫 {$r['fail']}");
             return true;
         case '/admin':
-            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/gemini KALIT — Google bilan pro rasmlar\n/rasmlar — barcha rasmlarni chizish\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
+            tg_send($uid, "🛠 <b>Admin komandalari</b>\n/karta RAQAM ISM — donat kartasi\n/gemini KALIT — Google bilan pro rasmlar\n/cloudflare ID TOKEN — bepul AI rasmlar\n📷 Rasm + izoh <code>/art item dragon_fang 5</code> — rasmni almashtirish\n👑 To'liq boshqaruv: WebApp → Uy → «Admin panel»\n/rasmlar — barcha rasmlarni chizish\n/sozlamalar — holat va to'lov havolasi\n/stars — Telegram Stars yoqish/o'chirish\n/kanaluzish — to'lov kanalini uzish\n/yangilash — kodni GitHub'dan yangilash + menyular + xabar\n/menyu — menyularni qayta o'rnatish\n/stat — statistika\n/kutilayotgan — kutilayotgan to'lovlar\n/tasdiq ID — to'lovni qo'lda tasdiqlash\n/berish ID MIQDOR [gold|gems]\n/xabar matn — hammaga xabar\n\n💡 Humobot xabarini botga forward qilsangiz ham to'lov avtomatik tekshiriladi.");
             return true;
     }
     return false;
@@ -199,5 +225,26 @@ function on_my_chat_member(array $cm): void
     } elseif ((int)cfg('payment.listen_chat_id') === (int)$chat['id']) {
         meta_set('listen_chat_id', 0);
         tg_send($by, "⚠️ Bot <b>$title</b> dan chiqarildi — to'lov kanali uzildi.");
+    }
+}
+
+/** Admin yuborgan rasmni o'yindagi rasm o'rniga qo'yish */
+function admin_art_from_message(int $uid, array $m): void
+{
+    $cap = trim($m['caption'] ?? '');
+    if (!preg_match('~^/art\s+(item|mon|loc|hero|chest|abil)\s+(.+?)(?:\s+([0-5]))?$~u', $cap, $mm)) {
+        tg_send($uid, "📷 Rasmni o'yinga qo'yish uchun izoh yozing:\n<code>/art item dragon_fang 5</code> — qurol (kamyoblik 0–5, yozilmasa hammasiga)\n<code>/art mon Bo'ri</code> — maxluq\n<code>/art loc orman</code> — jang foni\n<code>/art hero olov</code> · <code>/art chest royal</code> · <code>/art abil feniks</code>\n\n💡 Barcha nomlar va tayyor promptlar: WebApp → Admin panel → 🎨 Rasmlar");
+        return;
+    }
+    $fileId = isset($m['photo']) ? end($m['photo'])['file_id'] : $m['document']['file_id'];
+    $f = tg('getFile', ['file_id' => $fileId]);
+    $path = $f['result']['file_path'] ?? null;
+    if (!$path) { tg_send($uid, '❌ Faylni olib bo\'lmadi.'); return; }
+    $bin = @file_get_contents('https://api.telegram.org/file/bot' . cfg('bot_token') . '/' . $path);
+    try {
+        $n = custom_art_save($mm[1], trim($mm[2]), isset($mm[3]) && $mm[3] !== '' ? (int)$mm[3] : -1, (string)$bin);
+        tg_send($uid, "✅ Rasm saqlandi ($n ta variant). O'yinchilar darhol yangi rasmni ko'radi.", kb_webapp());
+    } catch (GameError $e) {
+        tg_send($uid, '❌ ' . $e->getMessage() . "\nNomni tekshiring: <code>{$mm[1]} {$mm[2]}</code>");
     }
 }

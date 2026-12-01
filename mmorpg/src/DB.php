@@ -133,7 +133,19 @@ function db_migrations(): array
             invoice_id INTEGER, at INTEGER
         );
         ",
-        // 2 => "ALTER TABLE players ADD COLUMN ...;",  <- keyingi yangilanishlar shu tarzda
+        2 => "
+        ALTER TABLE players ADD COLUMN banned INTEGER DEFAULT 0;
+        CREATE TABLE world_sessions(
+            player_id INTEGER PRIMARY KEY,
+            loc TEXT, state TEXT, started REAL, updated_at INTEGER
+        );
+        CREATE TABLE world_pos(
+            player_id INTEGER PRIMARY KEY,
+            loc TEXT, x REAL, y REAL, dir INTEGER, hp INTEGER, hp_max INTEGER, emote TEXT, at INTEGER
+        );
+        CREATE INDEX idx_world_pos ON world_pos(loc, at);
+        ",
+        // 3 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
     ];
 }
 

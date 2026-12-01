@@ -19,13 +19,18 @@ try {
     $pid = (int)$p['id'];
     $a = (string)($in['a'] ?? 'state');
     $d = $in['d'] ?? [];
+    if (!empty($p['banned'])) throw new GameError('⛔ Hisobingiz bloklangan.');
+    if (strpos($a, 'adm_') === 0) {
+        $res = admin_api($pid, $a, is_array($d) ? $d : []);
+        out(['ok' => true, 'data' => $res, 'me' => player_public(player_refresh($pid)), 'v' => app_version()]);
+    }
     $awakenedOnly = !in_array($a, ['state', 'awaken'], true);
     if ($awakenedOnly && !$p['ability_id']) throw new GameError('Avval uyg\'onish marosimidan o\'ting.');
 
     $res = [];
     switch ($a) {
         case 'state':
-            $res = ['battle' => battle_get($pid), 'questions' => awakening_questions()];
+            $res = ['battle' => battle_get($pid), 'world' => ($w = world_get($pid)) ? world_public($w) : null, 'questions' => awakening_questions()];
             break;
         case 'awaken':
             $res = player_awaken($p, (string)($d['name'] ?? ''), (string)($d['element'] ?? ''), (string)($d['trait'] ?? ''), (string)($d['door'] ?? ''));
@@ -65,6 +70,24 @@ try {
             break;
         case 'act':
             $res = battle_act($p, (string)$d['action']);
+            break;
+        case 'world_enter':
+            $res = ['world' => world_enter($p, (string)($d['loc'] ?? ''))];
+            break;
+        case 'world_kill':
+            $res = world_kill($p, (string)($d['mid'] ?? ''), (int)($d['hp'] ?? 0));
+            break;
+        case 'world_potion':
+            $res = world_potion($p);
+            break;
+        case 'world_wave':
+            $res = ['world' => world_wave($p)];
+            break;
+        case 'world_leave':
+            $res = world_leave($p, (string)($d['result'] ?? 'left'), (int)($d['hp'] ?? 0));
+            break;
+        case 'world_sync':
+            $res = world_sync($p, is_array($d) ? $d : []);
             break;
         case 'finish':
             $res = battle_finish($p, (string)($d['result'] ?? ''), (int)($d['hp'] ?? 0), (int)($d['potions'] ?? 0));

@@ -9,7 +9,8 @@ $r = max(0, min(5, (int)($_GET['r'] ?? 0)));
 $spec = image_spec($k, $id, $r);
 if (!$spec) { http_response_code(404); exit; }
 
-$file = image_file($k, $id, $r);
+$custom = custom_art_file($k, $id, $r);
+$file = is_file($custom) ? $custom : image_file($k, $id, $r);
 if (!is_file($file)) {
     @set_time_limit(120);
     $err = null;

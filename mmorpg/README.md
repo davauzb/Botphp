@@ -39,6 +39,15 @@ Misol: `curl -X POST https://sayt.uz/mmorpg/pay.php -H "X-Pay-Secret: PAY_SECRET
 Bot kirim xabarlarini (`➕`, «Пополнение», «Kirim», «UZS/so'm») taniydi, chiqimlarni (`➖`, «Списание») esa e'tiborsiz qoldiradi. Bitta xabar ikki marta hisoblanmaydi.
 **⭐ Telegram Stars** ham ulangan va to'liq avtomatik ishlaydi.
 
+## 👑 Admin panel
+WebApp → 🏠 Uy → **👑 Admin panel** (faqat `admins` ro'yxatidagilarga ko'rinadi):
+📊 statistika · 👥 o'yinchilar (oltin/kristall/NFT berish, ban) · 💳 to'lovlarni tasdiqlash · 🎨 rasmlar (prompt nusxalash, o'z rasmingizni yuklash, AI bilan chizish) · ⚙️ sozlamalar (karta, Stars, Gemini/Cloudflare kalitlari) · 📣 hammaga xabar va 🔄 yangilash.
+
+## 🎨 Rasmlar
+Ustuvorlik: siz yuklagan rasm → AI (Gemini yoki Cloudflare) → qo'lda chizilgan vektor san'at.
+- Botga rasm yuborib izohga `/art item dragon_fang 5` yozsangiz — o'sha rasm almashadi.
+- `/cloudflare ACCOUNT_ID TOKEN` — bepul AI rasmlar, keyin `/rasmlar`.
+
 ## 🛠 Admin komandalari
 `/admin` · `/yangilash` · `/menyu` · `/stat` · `/kutilayotgan` · `/tasdiq ID` · `/berish ID MIQDOR [gold|gems]` · `/xabar matn`
 

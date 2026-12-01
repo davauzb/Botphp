@@ -1,3 +1,9 @@
+🗺 YANGI: Ochiq dunyo!
+• Xaritada joystik bilan erkin yuring, maxluqlar aylanib yuradi va sizni ko'rsa hujum qiladi
+• Boshqa o'yinchilarni shu joyda ko'rasiz va ularga 👋 emotsiya yuborasiz
+• ⭐ Elita maxluqlar, to'lqinlar, mini-xarita
+• Jang → 🗺 Sarguzasht
+
 🎨 Butunlay yangi dizayn!
 • 213 ta qo'lda chizilgan rasm: har bir qurol, zirh, tumor va uzuk 6 xil kamyoblikda
 • 24 ta maxluq jangda haqiqiy sprite bo'lib chiqadi

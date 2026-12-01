@@ -155,3 +155,5 @@ require_once ROOT . '/src/Shop.php';
 require_once ROOT . '/src/Payment.php';
 require_once ROOT . '/src/Updater.php';
 require_once ROOT . '/src/Images.php';
+require_once ROOT . '/src/World.php';
+require_once ROOT . '/src/Admin.php';

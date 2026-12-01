@@ -148,6 +148,7 @@ function hunt_start(array $p, string $locId, bool $boss): array
 {
     if (!isset(LOCATIONS[$locId])) throw new GameError('Joy topilmadi.');
     if ($b = battle_get((int)$p['id'])) return $b;
+    if (world_get((int)$p['id'])) throw new GameError('Avval sarguzashtdan chiqing.');
     $loc = LOCATIONS[$locId];
     if ($p['level'] < $loc[1] && !($locId === 'soyalar' && $p['ability_stage'] >= 4)) throw new GameError("Bu joyga {$loc[1]}-darajadan kirish mumkin.");
     $cost = $boss ? 5 : 1;

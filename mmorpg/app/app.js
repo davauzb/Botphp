@@ -44,7 +44,7 @@ function setMe(me) {
   S.me = me;
   if (!me.awakened) return;
   $('#top').classList.remove('hidden');
-  $('#nav').classList.remove('hidden');
+  if (!S.fight) $('#nav').classList.remove('hidden');
   $('#t-ava').src = me.avatar;
   $('#t-name').textContent = me.name;
   $('#t-lvl').textContent = `Lv ${me.level} · ⚔️${fmt(me.stats.power)}`;
@@ -64,7 +64,7 @@ function go(v) {
   clearInterval(S.poll);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   window.scrollTo(0, 0);
-  ({ home: vHome, hunt: vHunt, arena: vArena, inv: vInv, shop: vShop, market: vMarket, donate: vDonate }[v] || vHome)();
+  ({ home: vHome, hunt: vHunt, arena: vArena, inv: vInv, shop: vShop, market: vMarket, donate: vDonate, admin: () => window.Admin.render(view) }[v] || vHome)();
 }
 
 /* ---------------- modal ---------------- */
@@ -166,6 +166,7 @@ async function vHome() {
       <div style="height:10px"></div>
       <button class="btn ${me.daily_ready ? 'gold' : ''} block" id="daily" ${me.daily_ready ? '' : 'disabled'}>🎁 ${me.daily_ready ? 'Kunlik sovg\'ani olish' : 'Ertaga qayting'} · 🔥 ${me.streak} kun</button>
     </div>
+    ${me.is_admin ? '<button class="btn gold block" data-go="admin" style="margin-bottom:12px">👑 Admin panel</button>' : ''}
     <h3>🔮 Sirli qobiliyat</h3>
     ${abilityCard(me.ability)}
     <div style="height:14px"></div>
@@ -195,14 +196,36 @@ async function vHunt() {
   view.innerHTML = '<div class="loader"><div class="sigil"></div></div>';
   const r = await api('locations');
   if (r.battle) { S.battle = r.battle; return vBattle(); }
-  view.innerHTML = `<h2>⚔️ Ov joylari</h2><p class="muted" style="margin-top:-6px">Oddiy jang: 1 ⚡ · Boss: 5 ⚡ (NFT kafolatlangan)</p>` +
+  view.innerHTML = `<h2>⚔️ Jang</h2>
+    <div class="modes"><div><b>🗺 Sarguzasht</b><small>Ochiq dunyo, erkin yurish, boshqa o'yinchilar · 2 ⚡</small></div><div><b>⚔️ Ov</b><small>Tezkor jang · 1 ⚡</small></div><div><b>👑 Boss</b><small>NFT kafolatlangan · 5 ⚡</small></div></div>` +
     r.locations.map(l => `<div class="loc ${l.locked ? 'locked' : ''}" style="background-image:url('${l.img}')">
       <div class="t"><h3>${esc(l.name)}</h3><small>Lv ${l.min}–${l.max} · ${l.monsters.map(esc).join(', ')}</small></div>
-      <div class="acts">${l.locked ? `<span class="pill">🔒 Lv ${l.min}</span>` : `<button class="btn main" data-hunt="${l.id}">⚔️ Ov</button><button class="btn red" data-boss="${l.id}">👑 ${esc(l.boss)}</button>`}</div></div>`).join('');
+      <div class="acts">${l.locked ? `<span class="pill">🔒 Lv ${l.min}</span>` : `<button class="btn main" data-world="${l.id}">🗺 Sarguzasht</button><button class="btn" data-hunt="${l.id}">⚔️ Ov</button><button class="btn red" data-boss="${l.id}">👑</button>`}</div></div>`).join('');
   view.querySelectorAll('[data-hunt],[data-boss]').forEach(b => b.onclick = async () => {
     const boss = !!b.dataset.boss;
     const x = await api('hunt', { loc: b.dataset.hunt || b.dataset.boss, boss });
     S.battle = x.battle; haptic('heavy'); vBattle();
+  });
+  view.querySelectorAll('[data-world]').forEach(b => b.onclick = async () => {
+    const x = await api('world_enter', { loc: b.dataset.world });
+    haptic('heavy'); vWorld(x.world);
+  });
+}
+
+function vWorld(w) {
+  // 🗺 Ochiq dunyo (app/world.js)
+  $('#nav').classList.add('hidden');
+  window.scrollTo(0, 0);
+  S.fight = window.World.start(w, {
+    root: view, element: S.me.element, potions: S.me.potions, api,
+    onEnd: r => {
+      S.fight = null;
+      $('#nav').classList.remove('hidden');
+      api('state', {}, true).catch(() => {});
+      if (r.result === 'dead') modal(`<h2>💀 Halok bo'ldingiz</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p>${r.gold_lost ? '🪙 -' + fmt(r.gold_lost) + ' oltin yo\'qotildi.' : ''} Jon asta-sekin tiklanadi.</p><button class="btn block" onclick="closeModal()">↩️ Qaytish</button>`);
+      else if (r.kills) modal(`<h2>🗺 Sarguzasht tugadi</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p class="muted">Topilgan NFT'lar inventaringizda.</p><button class="btn main block" onclick="closeModal();go('inv')">🎒 Inventar</button>`);
+      vHunt();
+    },
   });
 }
 
@@ -476,6 +499,7 @@ async function boot() {
   let r;
   try { r = await api('state'); } catch (e) { view.innerHTML = `<div class="empty">Ulanib bo'lmadi. <button class="btn" onclick="boot()">Qayta</button></div>`; return; }
   if (!S.me.awakened) return awakening(r.questions);
+  if (r.world) { S.view = 'hunt'; return vWorld(r.world); }
   if (r.battle) { S.battle = r.battle; S.view = 'hunt'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === 'hunt')); return vBattle(); }
   go('home');
 }
