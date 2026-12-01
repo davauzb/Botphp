@@ -10,7 +10,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Soyalar Dunyosi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&family=Philosopher:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?b=<?= htmlspecialchars($bust) ?>">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>

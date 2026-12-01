@@ -248,3 +248,40 @@ input:focus{border-color:var(--accent)}
 .adm .lb{cursor:pointer}
 .adm .cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .adm code{background:#0006;padding:1px 5px;border-radius:5px;font-size:11px}
+
+/* ---------- 🔮 Uyg'onish (Nano Banana dizayni) ---------- */
+.awk2{position:relative;margin:-14px -16px -90px;padding:8px 16px 40px;min-height:100vh;min-height:100svh;text-align:center;
+  background:#0b0814 url(../assets/ui/bg_awaken.jpg) center top/cover no-repeat;overflow:hidden}
+.awk2::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 50% 10%,transparent 40%,rgba(5,3,10,.7))}
+.awk2>*{position:relative;z-index:1}
+.awk2 .portal{width:min(76vw,380px);aspect-ratio:1;margin:0 auto -6px;background:url(../assets/ui/portal.webp) center/contain no-repeat;
+  animation:portalPulse 4s ease-in-out infinite;filter:drop-shadow(0 0 24px rgba(150,90,255,.45))}
+.awk2.done2 .portal{width:min(46vw,220px)}
+.awk2.ritual2 .portal{animation:portalSpin 2.2s linear infinite,portalPulse .6s ease-in-out infinite;width:min(86vw,440px);margin-top:6vh}
+@keyframes portalPulse{50%{filter:drop-shadow(0 0 46px rgba(170,110,255,.85)) brightness(1.15)}}
+@keyframes portalSpin{to{transform:rotate(360deg)}}
+.awk2 .atl{display:grid;grid-template-columns:clamp(38px,11vw,70px) minmax(0,1fr) clamp(38px,11vw,70px);align-items:center;gap:6px;margin:4px 0 14px;
+  font:800 clamp(22px,6.6vw,38px)/1.12 Cinzel,serif;text-transform:uppercase;letter-spacing:.01em}
+.awk2 .wing{width:100%;filter:drop-shadow(0 0 6px rgba(160,120,255,.35))}
+.awk2 .wing.r{transform:scaleX(-1)}
+.sil{background:linear-gradient(180deg,#ffffff 0%,#d7dbe6 45%,#8f96a8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+.gold{background:linear-gradient(180deg,#fff3c4 0%,#f2c058 45%,#b9771d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+h3.gold{font-family:Cinzel,serif;display:inline-block}
+.awk2 .ask{font:700 clamp(15px,4.2vw,20px) Cinzel,serif;text-transform:uppercase;letter-spacing:.04em;color:#f0c769;text-shadow:0 2px 8px #000;margin:6px 0 16px}
+.fin{display:flex;align-items:center;width:100%;aspect-ratio:1190/245;background:url(../assets/ui/input.webp) center/100% 100% no-repeat;padding:0 17% 0 15%;margin:0 auto 10px;max-width:520px}
+.fin input{width:100%;background:transparent;border:0;outline:0;padding:0;color:#f6ead2;font:700 clamp(20px,5.6vw,28px) 'Philosopher',Cinzel,serif;text-shadow:0 2px 6px #000}
+.fin input::placeholder{color:#8a7f9e}
+.fbtn{display:flex;align-items:center;justify-content:center;width:100%;max-width:520px;margin:0 auto;aspect-ratio:4.6;border:0;
+  background:center/100% 100% no-repeat;color:#fbefd5;font:700 clamp(19px,5.4vw,27px) 'Philosopher',Cinzel,serif;
+  text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.9);padding:0 14%;cursor:pointer;transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.fbtn:active,.fbtn.picked{transform:scale(.97);filter:brightness(1.25) saturate(1.2)}
+.fbtn.main{background-image:url(../assets/ui/btn_main.webp);aspect-ratio:4;font-size:clamp(21px,6vw,31px)}
+.fbtn.main{text-shadow:none}
+.fbtn.main span{background:linear-gradient(180deg,#fffdf0 0%,#ffe08a 40%,#f5b63f 75%,#e09028 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 1px rgba(40,10,0,.9)) drop-shadow(0 0 10px rgba(255,170,60,.35))}
+.fbtn.fire{background-image:url(../assets/ui/btn_fire.webp)}
+.fbtn.ice{background-image:url(../assets/ui/btn_ice.webp)}
+.fbtn.storm{background-image:url(../assets/ui/btn_storm.webp)}
+.fbtn.shadow{background-image:url(../assets/ui/btn_shadow.webp)}
+.opts2{display:grid;gap:4px}
+.opts2 .fbtn{animation:fade .5s both}
+.opts2 .fbtn:nth-child(2){animation-delay:.08s}.opts2 .fbtn:nth-child(3){animation-delay:.16s}.opts2 .fbtn:nth-child(4){animation-delay:.24s}

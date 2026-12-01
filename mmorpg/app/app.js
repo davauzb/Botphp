@@ -117,27 +117,31 @@ function unlockHtml(u) { return u ? `<div class="unlock">🌌 <b>Belgi yonib ket
 async function awakening(questions) {
   $('#top').classList.add('hidden'); $('#nav').classList.add('hidden');
   const ans = {};
-  const step = (html) => { view.innerHTML = `<div class="awk">${html}</div>`; };
-  step(`<div class="sigil"></div><p class="story">Sen qorong'u o'rmonda uyg'onding...<br>Qo'lingda noma'lum belgi porlayapti.<br><br><small>Ismingni ayt, sayyoh.</small></p>
-    <input id="nm" maxlength="16" placeholder="Ismingiz (3–16 belgi)" value="${esc((tg && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || '')}">
-    <div style="height:12px"></div><button class="btn main block" id="nx">Davom etish →</button>`);
-  await new Promise(res => $('#nx').onclick = () => { const v = $('#nm').value.trim(); if (v.length < 3) return toast('Ism juda qisqa', true); ans.name = v; res(); });
+  const BTN = ['fire', 'ice', 'storm', 'shadow'];
+  const title = (silver, gold) => `<h1 class="atl"><img class="wing" src="../assets/ui/wing.webp" alt=""><span><span class="sil">${esc(silver)}</span>${gold ? `<br><span class="gold">${esc(gold)}</span>` : ''}</span><img class="wing r" src="../assets/ui/wing.webp" alt=""></h1>`;
+  const step = (html, cls = '') => { view.innerHTML = `<div class="awk2 ${cls}"><div class="portal"></div>${html}</div>`; window.scrollTo(0, 0); };
+  step(`${title("Sen qorong'u o'rmonda uyg'onding...", "Qo'lingda noma'lum belgi porlayapti.")}
+    <p class="ask">Ismingni ayt, sayyoh.</p>
+    <label class="fin"><input id="nm" maxlength="16" placeholder="Ismingiz" autocomplete="off" value="${esc((tg && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || '')}"></label>
+    <button class="fbtn main" id="nx"><span>Davom etish →</span></button>`);
+  await new Promise(res => $('#nx').onclick = () => { const v = $('#nm').value.trim(); if (v.length < 3) return toast('Ism juda qisqa (kamida 3 harf)', true); haptic('medium'); ans.name = v; res(); });
   for (const q of questions) {
-    step(`<div class="sigil"></div><p class="story">${esc(q.q)}</p><div class="opts">${q.opts.map(o => `<button data-v="${o.v}">${esc(o.t)}</button>`).join('')}</div>`);
-    await new Promise(res => view.querySelectorAll('.opts button').forEach(b => b.onclick = () => { haptic('medium'); ans[q.key] = b.dataset.v; res(); }));
+    const words = q.q.split(' ');
+    step(`${title(words[0], words.slice(1).join(' '))}<div class="opts2">${q.opts.map((o, i) => `<button class="fbtn ${BTN[i % 4]}" data-v="${o.v}">${esc(o.t)}</button>`).join('')}</div>`);
+    await new Promise(res => view.querySelectorAll('.opts2 button').forEach(b => b.onclick = () => { haptic('medium'); b.classList.add('picked'); ans[q.key] = b.dataset.v; setTimeout(res, 260); }));
   }
-  step(`<div class="ritual"><div class="sigil"></div></div><p class="story">Belgi yonmoqda...<br>Qadimiy kuch seni tanlamoqda...</p>`);
+  step(`${title('Belgi yonmoqda...', 'Qadimiy kuch seni tanlamoqda')}`, 'ritual2');
   let r;
   try {
-    [r] = await Promise.all([api('awaken', ans), new Promise(x => setTimeout(x, 2600))]);
+    [r] = await Promise.all([api('awaken', ans), new Promise(x => setTimeout(x, 2800))]);
   } catch (e) { return setTimeout(() => awakening(questions), 1500); }
   haptic('ok');
   const a = r.ability;
-  step(`<p class="story" style="margin-top:0">Belgi yonib ketdi!<br><small>Senga <b style="color:${a.color}">${esc(a.rarity_name)}</b> kuch berildi...</small></p>
-    <div class="reveal">${abilityCard(a)}</div>
-    <h3 style="margin-top:18px">🎁 Boshlang'ich NFT'lar</h3><div class="cards">${r.items.map(n => card(n)).join('')}</div>
-    <p class="muted">+800 🪙 · +30 💎 · +5 🧪</p>
-    <button class="btn main block" id="go">⚔️ Sarguzashtni boshlash</button>`);
+  step(`${title('Belgi yonib ketdi!', 'Senga ' + a.rarity_name + ' kuch berildi')}
+    <div class="reveal" style="text-align:left">${abilityCard(a)}</div>
+    <h3 class="gold" style="margin-top:18px">🎁 Boshlang'ich NFT'lar</h3><div class="cards" style="text-align:left">${r.items.map(n => card(n)).join('')}</div>
+    <p class="ask">+800 🪙 · +30 💎 · +5 🧪</p>
+    <button class="fbtn main" id="go"><span>Sarguzashtni boshlash ⚔️</span></button>`, 'done2');
   $('#go').onclick = () => { setMe(S.me); go('home'); };
 }
 
