@@ -276,6 +276,25 @@ function player_public(array $p): array
 /** Rasm URL (img.php orqali keshlanadi) */
 function img_url(string $kind, string $id, int $rarity = 0): string
 {
-    return rtrim((string)cfg('base_url'), '/') . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity
-        . '&v=' . image_ver() . substr(image_provider(), 0, 1);
+    $base = rtrim((string)cfg('base_url'), '/');
+    // 1) Google bilan chizilgan rasm tayyor bo'lsa — o'sha
+    if (gemini_key() && is_file(image_file($kind, $id, $rarity))) {
+        return $base . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity . '&v=' . image_ver() . 'g';
+    }
+    // 2) Qo'lda chizilgan vektor san'at (assets/art)
+    $man = art_manifest();
+    $key = "$kind|$id|$rarity";
+    if (isset($man[$key])) return $base . '/assets/art/' . $man[$key] . '?v=' . rawurlencode(app_version());
+    // 3) Zaxira — avtomatik generatsiya
+    return $base . '/img.php?k=' . rawurlencode($kind) . '&id=' . rawurlencode($id) . '&r=' . $rarity . '&v=' . image_ver() . substr(image_provider(), 0, 1);
+}
+
+function art_manifest(): array
+{
+    static $m = null;
+    if ($m === null) {
+        $j = @file_get_contents(ROOT . '/assets/art/manifest.json');
+        $m = $j ? (json_decode($j, true) ?: []) : [];
+    }
+    return $m;
 }

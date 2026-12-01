@@ -58,6 +58,13 @@
     const onResize = () => { const k = W ? 1 / W : 0; const old = W; resize(); if (old) { hero.x *= W / old; enemies.forEach(e => e.x *= W / old); } };
     window.addEventListener('resize', onResize);
 
+    const pics = {};
+    function loadPic(src) {
+      if (!src) return null;
+      if (pics[src]) return pics[src];
+      const im = new Image(); im.ok = false; im.onload = () => im.ok = true; im.src = src;
+      return pics[src] = im;
+    }
     const bg = new Image(); let bgOk = false;
     bg.onload = () => bgOk = true; if (battle.bg) bg.src = battle.bg;
 
@@ -71,7 +78,7 @@
     const enemies = mons.map((m, i) => ({
       ...m, emoji: MEMO[m.name] || '👾', x: W * (0.62 + i * 0.13) + (i % 2 ? 10 : 0), face: -1,
       size: (m.boss ? 108 : 64) * u, st: 'enter', t: 0.4 + i * 0.35, cd: 0.8 + i * 0.6 + rnd(), flash: 0, kb: 0, burn: null,
-      slow: 0, stun: 0, dead: false, alpha: 1, move: null, rage: false, bob: rnd() * 6,
+      slow: 0, stun: 0, dead: false, alpha: 1, move: null, rage: false, bob: rnd() * 6, pic: loadPic(m.img),
     }));
     const boss = enemies.find(e => e.boss);
     if (boss) { root.querySelector('#f-boss').classList.remove('hidden'); root.querySelector('#f-bname').textContent = '👑 ' + boss.name + ' · Lv ' + boss.lvl; }
@@ -417,8 +424,14 @@
       if (e.slow > 0) { ctx.fillStyle = 'rgba(80,180,255,.25)'; ctx.beginPath(); ctx.arc(e.x, y, e.size * 0.5, 0, Math.PI * 2); ctx.fill(); }
       ctx.translate(e.x + ox, y + oy); ctx.scale(sx * (e.face > 0 ? -1 : 1), sy);
       if (e.flash > 0 && canFilter) ctx.filter = 'brightness(3) saturate(0)';
-      ctx.font = `${e.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(e.emoji, 0, 0);
+      if (e.pic && e.pic.ok) {
+        // chizilgan sprite: 512×512, oyoqlari pastda (~0.93)
+        const S = e.size * 2.1, top = (G - y) - S * 0.93;
+        ctx.drawImage(e.pic, -S / 2, top, S, S);
+      } else {
+        ctx.font = `${e.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(e.emoji, 0, 0);
+      }
       ctx.filter = 'none';
       ctx.restore();
       if (e.flash > 0 && !canFilter) { ctx.fillStyle = `rgba(255,255,255,${e.flash * 4})`; ctx.beginPath(); ctx.arc(e.x, y, e.size * 0.4, 0, Math.PI * 2); ctx.fill(); }
