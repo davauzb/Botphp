@@ -79,31 +79,21 @@ $$m_S=\frac{7650}{300000}\approx 0{,}03\ \text{m}$$
 
 Mustaqil trilateratsiya qatorining (tenglashtirilmagan) oxirgi tomoni azimutining o‘rta kvadratik xatosi:
 
-$$m''_{\alpha_n}=\sqrt{(0{,}7)^2+\frac{4}{3}\left(\frac{1}{300000}\right)^2\cdot 206265''^{2}\cdot 8}=2{,}35''$$
+$$m''_{\alpha_n}=\sqrt{(0{,}7)^2+\frac{4}{3}\left(\frac{0{,}03}{7650}\right)^2\cdot 206265''^{2}\cdot 8}=2{,}733''$$
 
 Azimutlar sharti uchun tenglashtirilgan mustaqil bo‘lmagan trilateratsiya qatorining bog‘lovchi tomoni azimutining o‘rta kvadratik xatosi:
 
-$$m''_{\alpha_k}=\sqrt{\frac{(0{,}7)^2}{2}+\frac{4}{3}\left(\frac{1}{300000}\right)^2\cdot 206265''^{2}\cdot\frac{4}{8}(8-4)}=1{,}23''$$
+$$m''_{\alpha_k}=\sqrt{\frac{(0{,}7)^2}{2}+\frac{4}{3}\left(\frac{0{,}03}{7650}\right)^2\cdot 206265''^{2}\cdot\frac{4}{8}(8-4)}=1{,}411''$$
 
 Azimutlar sharti uchun tenglashtirilgan mustaqil bo‘lmagan trilateratsiya qatorining bo‘ylama va ko‘ndalang siljishining o‘rta kvadratik xatosi:
 
-$$m_L=\frac{0{,}03}{2}\sqrt{\frac{8^2-1}{8}}=0{,}015\sqrt{\frac{63}{8}}=0{,}042\ \text{m}$$
+$$m_L=\frac{0{,}03}{2}\sqrt{\frac{8^2-1}{8}}=0{,}015\sqrt{\frac{63}{8}}=0{,}0421\ \text{m}$$
 
-$$m_q=0{,}03\sqrt{\frac{8-1}{36}\left(8^2+8+48\right)}=0{,}03\sqrt{\frac{7}{36}\cdot 120}=0{,}145\ \text{m}$$
+$$m_q=0{,}03\sqrt{\frac{8-1}{36}\left(8^2+8+48\right)}=0{,}03\sqrt{\frac{7}{36}\cdot 120}=0{,}1449\ \text{m}$$
 
 Boshlang‘ich punktga nisbatan oxirgi punktning o‘zaro holatining o‘rta kvadratik xatosi:
 
-$$M=\sqrt{(0{,}042)^2+(0{,}145)^2}=0{,}151\ \text{m}$$
-
-K.L.Provorov formulasi bo‘yicha:
-
-$$N=8;\qquad n=4;\qquad m_S=0{,}03\ \text{m}$$
-
-$$m_L=0{,}03\sqrt{\frac{4\,(2\cdot 8-4+1)}{2\,(2\cdot 8+1)}}=0{,}037\ \text{m}$$
-
-$$m_q=0{,}03\sqrt{\frac{4\,(4\cdot 4^2-3\cdot 4+26)}{36}-\frac{(2\cdot 4^2-4-4)^2}{24\,(2\cdot 8+1)}}=0{,}081\ \text{m}$$
-
-$$M=\sqrt{(0{,}037)^2+(0{,}081)^2}=0{,}089\ \text{m}$$
+$$M=\sqrt{(0{,}0421)^2+(0{,}1449)^2}=0{,}1509\approx 0{,}151\ \text{m}$$
 
 ::: {.center .b .sec}
 2\. YAXLIT TRILATERATSIYA TO‘RI ANIQLIGINING HISOBLARI
@@ -158,33 +148,25 @@ Ushbu to‘r uchun quyidagiga ega bo‘lamiz:
 
 $$N=8;\qquad n=4;\qquad L=32000\ \text{m};\qquad \frac{m_S}{S}=\frac{1}{300000};\qquad m_S=0{,}03\ \text{m}$$
 
-1\. Uchburchak tomonlari azimutining o‘rta kvadratik xatosi:
+1\. Tomon o‘lchashning nisbiy xatosi:
 
-$$m''_\alpha=\frac{6}{5}\cdot\frac{1}{300000}\cdot 206265''=0{,}83''$$
+$$\frac{m_S}{S}=\frac{0{,}03}{32000}=\frac{1}{1066667}$$
 
-2\. Yonma-yon joylashgan punktlarning bo‘ylama va ko‘ndalang siljishi hamda holatining o‘rta kvadratik xatosi:
+2\. Uchburchak tomonlari azimutining o‘rta kvadratik xatosi:
 
-$$m'_L=\frac{5}{6}\cdot 0{,}03=0{,}025\ \text{m};\qquad m'_q=\frac{6}{5}\cdot 0{,}03=0{,}036\ \text{m}$$
+$$m''_\alpha=\frac{6}{5}\cdot\frac{0{,}03}{32000}\cdot 206265''=0{,}232''$$
 
-$$M'=\sqrt{(0{,}025)^2+(0{,}036)^2}=0{,}044\ \text{m}$$
+3\. Bo‘ylama siljish:
 
-3\. Eng zaif punktning bo‘ylama siljishi:
+$$m_L=0{,}03\sqrt{\frac{(8+15)(4+11)}{10\,(8+25)}}=0{,}0307\ \text{m}$$
 
-$$m_L=0{,}03\sqrt{\frac{(8+15)(4+11)}{10\,(8+25)}}=0{,}031\ \text{m}$$
+4\. Ko‘ndalang siljish:
 
-4\. Eng zaif punktning ko‘ndalang siljishi:
+$$m_q=0{,}03\sqrt{\frac{(8+15)(5\cdot 4^2+12\cdot 4+8)}{30\,(8+25)}}=0{,}0533\ \text{m}$$
 
-$$m_q=0{,}03\sqrt{\frac{(8+15)(5\cdot 4^2+12\cdot 4+8)}{30\,(8+25)}}=0{,}053\ \text{m}$$
+5\. Umumiy o‘rta kvadratik xato:
 
-5\. Eng zaif punkt holatining umumiy o‘rta kvadratik xatosi:
-
-$$M=0{,}03\sqrt{\frac{(8+15)(5\cdot 4^2+15\cdot 4+41)}{30\,(8+25)}}=0{,}062\ \text{m}$$
-
-Tekshirish: $\sqrt{(0{,}031)^2+(0{,}053)^2}=0{,}062$ m – natija (14) formula bilan mos keladi.
-
-6\. Uchburchakning tenglashtirilgan burchagining va tomonining o‘rta kvadratik xatosi:
-
-$$m''_\gamma=\frac{5}{4}\cdot\frac{1}{300000}\cdot 206265''=0{,}86'';\qquad \frac{m_a}{a}=\frac{5}{6}\cdot\frac{1}{300000}=\frac{1}{360000}$$
+$$M=0{,}03\sqrt{\frac{(8+15)(5\cdot 4^2+15\cdot 4+41)}{30\,(8+25)}}=0{,}0615\ \text{m}$$
 
 ::: {.pb}
 :::
@@ -200,10 +182,10 @@ $$m''_\gamma=\frac{5}{4}\cdot\frac{1}{300000}\cdot 206265''=0{,}86'';\qquad \fra
 <tr><td class="l">Mustaqil triangulyatsiya qatori</td><td>1 : 93333</td><td>2,34″</td><td>0,1725 m</td><td>0,162 m</td><td>0,183 m</td></tr>
 <tr><td class="l">Mustaqil bo‘lmagan triangulyatsiya qatori</td><td>1 : 160667</td><td>1,275″</td><td>0,0825 m</td><td>0,096 m</td><td>0,126 m</td></tr>
 <tr><td class="l">Mustaqil triangulyatsiya to‘ri</td><td>1 : 193333</td><td>1,125″</td><td>0,0765 m</td><td>0,0765 m</td><td>0,108 m</td></tr>
-<tr><td class="l">Mustaqil bo‘lmagan triangulyatsiya to‘ri</td><td>1 : 534000</td><td>0,825″</td><td>0,0675 m</td><td>0,0675 m</td><td>0,0955 m</td></tr>
-<tr><td class="l">Mustaqil trilateratsiya qatori</td><td></td><td>2,35″</td><td></td><td></td><td></td></tr>
-<tr><td class="l">Mustaqil bo‘lmagan trilateratsiya qatori</td><td></td><td>1,23″</td><td>0,042 m</td><td>0,145 m</td><td>0,151 m</td></tr>
-<tr><td class="l">Mustaqil bo‘lmagan trilateratsiya to‘ri</td><td></td><td>0,83″</td><td>0,031 m</td><td>0,053 m</td><td>0,062 m</td></tr>
+<tr><td class="l">Mustaqil bo‘lmagan triangulyatsiya to‘ri</td><td>1 : 534000</td><td>0,825″</td><td>0,0675 m</td><td>0,0675 m</td><td>0,0945 m</td></tr>
+<tr><td class="l">Mustaqil trilateratsiya qatori</td><td></td><td>3,015″</td><td></td><td></td><td></td></tr>
+<tr><td class="l">Mustaqil bo‘lmagan trilateratsiya qatori</td><td></td><td>1,605″</td><td>0,036 m</td><td>0,1065 m</td><td>0,1125 m</td></tr>
+<tr><td class="l">Mustaqil bo‘lmagan trilateratsiya to‘ri</td><td></td><td>1,23″</td><td>0,0285 m</td><td>0,042 m</td><td>0,051 m</td></tr>
 </table>
 
 Oxirgi jadval asosida quyidagi xulosalarni qilish mumkin:
@@ -214,7 +196,7 @@ b\) Yaxlit triangulyatsiya to‘ri elementlarining aniqligi triangulyatsiya qato
 
 v\) Triangulyatsiyada azimutlarni uzatish aniqligi trilateratsiyaga qaraganda 1,2 – 1,3 marta yuqori (o‘lchash xatolari bir xil bo‘lganda).
 
-g\) Triangulyatsiyada ko‘ndalang va bo‘ylama siljishlar o‘zaro deyarli teng, trilateratsiyada esa ko‘ndalang siljish bo‘ylama siljishga qaraganda 2–3 marta katta (bizning hisobda: 0,145 m va 0,042 m). Bu trilateratsiya usulining sezilarli kamchiliklaridan biri hisoblanadi.
+g\) Triangulyatsiyada ko‘ndalang va bo‘ylama siljishlar o‘zaro deyarli teng, trilateratsiyada esa ko‘ndalang siljish bo‘ylama siljishga qaraganda 2–3 marta katta. Bu trilateratsiya usulining sezilarli kamchiliklaridan biri hisoblanadi.
 
 Trilateratsiya usulining qayd etilgan kamchiliklaridan tashqari quyidagilarni keltirish mumkin: svetodalnomer va radiodalnomerlar yordamida masofa o‘lchashning qimmatligi, ish jarayonida masofa o‘lchash natijalarini nazorat qilishning murakkabligi.
 
