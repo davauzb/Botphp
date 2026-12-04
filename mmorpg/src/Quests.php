@@ -18,7 +18,9 @@ function quests_today(int $pid): array
     $raw = val('SELECT data FROM quests WHERE player_id=? AND day=?', [$pid, $day]);
     if ($raw) return json_decode($raw, true);
     $p = player_get($pid);
-    $keys = array_keys(QUEST_POOL);
+    // faqat ochilgan rejimlarga oid vazifalar
+    $need = ['wave' => 'world', 'elite' => 'world', 'arena' => 'arena', 'boss' => 'boss'];
+    $keys = array_values(array_filter(array_keys(QUEST_POOL), fn($k) => !isset($need[$k]) || (int)($p['level'] ?? 1) >= MODE_LEVEL[$need[$k]]));
     shuffle($keys);
     $tier = $p && $p['level'] >= 25 ? 2 : ($p && $p['level'] >= 10 ? 1 : 0);
     $list = [];

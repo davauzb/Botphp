@@ -73,6 +73,7 @@ function world_enter(array $p, string $loc): array
     $pid = (int)$p['id'];
     if ($w = world_get($pid)) return world_public($w);
     if (!isset(LOCATIONS[$loc])) throw new GameError('Joy topilmadi.');
+    mode_check($p, 'world');
     $L = LOCATIONS[$loc];
     if ($p['level'] < $L[1] && !($loc === 'soyalar' && $p['ability_stage'] >= 4)) throw new GameError("Bu joyga {$L[1]}-darajadan kirish mumkin.");
     if (battle_get($pid)) throw new GameError('Avval joriy jangni tugating.');

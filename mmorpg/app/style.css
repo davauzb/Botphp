@@ -382,3 +382,43 @@ body.playing #view{height:100%;overflow:hidden}
 .m-tables table{width:100%;border-collapse:collapse;font-size:12px;background:rgba(255,255,255,.04);border-radius:10px;overflow:hidden}
 .m-tables th,.m-tables td{padding:5px 8px;text-align:left}.m-tables th{color:var(--muted);font-weight:700}.m-tables tr.me td{color:#ffe08a;font-weight:800}
 .m-end .btn.block{max-width:320px}
+
+/* ---------- 🏠 soddalashtirilgan uy ---------- */
+.hero-card .hava{width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid var(--accent)}
+.playbig{margin:2px auto 4px;max-width:520px}
+.playbig span{font:800 clamp(22px,7vw,32px) Cinzel,serif!important;letter-spacing:.04em}
+.rec{text-align:center;color:var(--muted);font-size:13px;margin:0 0 12px}.rec a{color:var(--gold);font-weight:700}
+details.sect{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:10px}
+details.sect>summary{list-style:none;cursor:pointer;padding:14px 0;font:700 15px Cinzel,serif;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.sect>summary::-webkit-details-marker{display:none}
+details.sect>summary small{font:600 12px Inter,sans-serif;color:var(--muted)}
+details.sect>summary::after{content:"▾";color:var(--muted);transition:.2s;margin-left:auto}
+details.sect[open]>summary::after{transform:rotate(180deg)}
+details.sect[open]{padding-bottom:14px}
+/* ---------- ⚔️ rejimlar markazi ---------- */
+.mode{position:relative;border-radius:18px;overflow:hidden;margin-bottom:12px;min-height:132px;background:center/cover #120f20;border:1px solid var(--line);cursor:pointer;transition:transform .12s}
+.mode:active{transform:scale(.98)}
+.mode::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,6,16,.92) 0%,rgba(8,6,16,.7) 55%,rgba(8,6,16,.25))}
+.mode.mmoba::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 80%,rgba(63,169,255,.35),transparent 40%),radial-gradient(circle at 95% 10%,rgba(255,77,94,.35),transparent 40%);pointer-events:none}
+.mode .mi{position:relative;z-index:1;padding:14px 16px;max-width:78%}
+.mode h3{margin:0 0 4px;font-size:19px;text-shadow:0 2px 6px #000}
+.mode p{margin:0 0 10px;font-size:12.5px;color:#d8d2f0;line-height:1.35}
+.mode .mm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mode .diff{color:#ffc94a;font-size:12px;letter-spacing:1px}.mode .diff i{font-style:normal;color:#4a4560}
+.mode .tag{position:absolute;right:10px;top:10px;z-index:2;background:linear-gradient(135deg,#f59e0b,#eab308);color:#1a1000;font-weight:800;font-size:11px;padding:4px 10px;border-radius:20px;box-shadow:0 0 16px -2px #f5b400}
+.mode.locked{filter:grayscale(.85) brightness(.7)}
+.mode .lock{border-color:#ff6b81;color:#ffb1ba}
+/* ---------- 🎓 ko'rsatmalar ---------- */
+.tut{position:fixed;inset:0;z-index:95;background:rgba(5,3,12,.55)}
+.tut-ring{position:fixed;border-radius:16px;border:3px solid #ffd56b;box-shadow:0 0 0 9999px rgba(5,3,12,.45),0 0 24px #ffb423;animation:tutPulse 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes tutPulse{50%{box-shadow:0 0 0 9999px rgba(5,3,12,.45),0 0 40px #ffd56b}}
+.tut-box{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);width:min(92vw,420px);background:linear-gradient(180deg,#221b3a,#14101f);border:1px solid #6b4ad1;border-radius:18px;padding:16px;box-shadow:0 20px 60px #000c;animation:up .25s}
+.tut-box.top{bottom:auto;top:calc(24px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
+.tut-box small{color:var(--gold);font-weight:800}
+.tut-box p{margin:6px 0 14px;font-size:15px;line-height:1.45}
+.tut-box .btn{padding:9px 14px;font-size:13px}
+/* ---------- ❓ qo'llanma ---------- */
+.steps{margin:0;padding-left:20px;line-height:1.6}.steps li{margin-bottom:6px}
+.kv2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:start}
+.kv2 span{font-weight:800;white-space:nowrap}.kv2 p{margin:0;color:#cfc8ee;font-size:13px}
+@media(max-width:420px){.kv2{grid-template-columns:minmax(0,1fr)}.kv2 p{margin-bottom:8px}}

@@ -654,6 +654,7 @@
       raf = requestAnimationFrame(frame);
       let dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (paused) return;
+      if (window.__gamePaused) { drawFrame(); minimap(); drawHud(); return; }
       if (hitstop > 0) { hitstop -= dt; dt = 0; }
       if (slowmo > 0) { slowmo -= dt; dt *= 0.35; }
       elapsed += dt;

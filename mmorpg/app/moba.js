@@ -698,7 +698,7 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       let dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (paused || over) { draw(); return; }
+      if (paused || over || window.__gamePaused) { draw(); minimap(); drawHud(); return; }
       for (let k = 0; k < timeScale; k++) update(dt);
       draw(); minimap(); drawHud();
     }

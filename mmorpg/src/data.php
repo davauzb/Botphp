@@ -173,6 +173,15 @@ const GEM_PACKS = [
     'p5' => ['sum' => 250000, 'stars' => 1200, 'gems' => 3500],
 ];
 
+// Rejimlar qaysi darajadan ochiladi (o'yinchi asta-sekin o'rganadi)
+const MODE_LEVEL = ['hunt' => 1, 'world' => 2, 'arena' => 3, 'boss' => 4, 'moba' => 5];
+const MODE_NAME = ['hunt' => 'Ov', 'world' => 'Sarguzasht', 'arena' => 'Arena', 'boss' => 'Boss', 'moba' => 'Soyalar Jangi 5v5'];
+
+function mode_check(array $p, string $mode): void
+{
+    if ((int)$p['level'] < MODE_LEVEL[$mode]) throw new GameError('🔒 ' . MODE_NAME[$mode] . ' ' . MODE_LEVEL[$mode] . '-darajadan ochiladi.');
+}
+
 const ENERGY_MAX = 30;
 const ENERGY_REGEN_SEC = 180;
 const POTION_PRICE = 150;

@@ -9,6 +9,7 @@ function moba_start(array $p): array
 {
     $pid = (int)$p['id'];
     if (battle_get($pid) || world_get($pid)) throw new GameError('Avval joriy jangni tugating.');
+    mode_check($p, 'moba');
     if ($p['energy'] < MOBA_COST) throw new GameError('5v5 jang uchun ' . MOBA_COST . ' ⚡ kerak.');
     $was = (int)$p['energy'] >= energy_max($p);
     q('UPDATE players SET energy=energy-?' . ($was ? ', energy_at=' . time() : '') . ' WHERE id=?', [MOBA_COST, $pid]);

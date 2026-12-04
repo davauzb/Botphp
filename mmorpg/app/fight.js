@@ -523,7 +523,7 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       let dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (paused) return;
+      if (paused || window.__gamePaused) return;
       if (hitstop > 0) { hitstop -= dt; dt = 0; }
       if (slowmo > 0) { slowmo -= dt; dt *= 0.35; }
       if (!over) {

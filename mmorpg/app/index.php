@@ -28,11 +28,11 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
   <main id="view"><div class="loader"><div class="sigil"></div><p>Soyalar uyg'onmoqda...</p></div></main>
   <nav id="nav" class="hidden">
     <button data-go="home"><span>🏠</span>Uy</button>
-    <button data-go="hunt"><span>⚔️</span>Jang</button>
-    <button data-go="arena"><span>🤺</span>Arena</button>
+    <button data-go="hunt"><span>⚔️</span>O'ynash</button>
     <button data-go="inv"><span>🎒</span>Inventar</button>
     <button data-go="shop"><span>🛒</span>Do'kon</button>
     <button data-go="market"><span>🏪</span>Bozor</button>
+    <button data-go="top"><span>🏆</span>Reyting</button>
   </nav>
 </div>
 <div id="modal" class="hidden"><div class="m-back"></div><div class="m-box"><button class="m-x">✕</button><div id="m-body"></div></div></div>

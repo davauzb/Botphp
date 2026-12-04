@@ -149,6 +149,7 @@ function hunt_start(array $p, string $locId, bool $boss): array
     if (!isset(LOCATIONS[$locId])) throw new GameError('Joy topilmadi.');
     if ($b = battle_get((int)$p['id'])) return $b;
     if (world_get((int)$p['id'])) throw new GameError('Avval sarguzashtdan chiqing.');
+    if ($boss) mode_check($p, 'boss');
     $loc = LOCATIONS[$locId];
     if ($p['level'] < $loc[1] && !($locId === 'soyalar' && $p['ability_stage'] >= 4)) throw new GameError("Bu joyga {$loc[1]}-darajadan kirish mumkin.");
     $cost = $boss ? 5 : 1;
@@ -351,6 +352,7 @@ function announce_rare(array $p, array $nft): void
 function arena_fight(array $p): array
 {
     $pid = (int)$p['id'];
+    mode_check($p, 'arena');
     if ($p['energy'] < 2) throw new GameError('Arena uchun 2 ⚡ energiya kerak.');
     if (battle_get($pid)) throw new GameError('Avval joriy jangni tugating.');
     $opp = row('SELECT * FROM players WHERE id<>? AND ability_id IS NOT NULL AND ABS(rating-?)<250 ORDER BY RANDOM() LIMIT 1', [$pid, $p['rating']])
