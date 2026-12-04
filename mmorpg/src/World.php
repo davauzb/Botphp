@@ -108,7 +108,7 @@ function world_kill(array $p, string $mid, int $hp): array
     q('UPDATE players SET hp=? WHERE id=?', [$w['me']['hp'], $pid]);
     $r = world_reward($pid, [$mon], $w['me']['fx'], $w['loc'], (bool)$w['night']);
     $r['left'] = count(array_filter($w['mons'], fn($m) => !$m['dead']));
-    if ($r['left'] === 0) quest_add($pid, 'wave', 1);
+    if ($r['left'] === 0) { quest_add($pid, 'wave', 1); $r['mats'] = array_merge($r['mats'] ?? [], mats_add($pid, [['xarita_parcha', 1]])); }
     return $r;
 }
 
@@ -135,17 +135,19 @@ function world_reward(int $pid, array $mons, array $fx, string $loc, bool $night
     quest_add($pid, 'gold', $gold);
     $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
+    $ml = [];
+    foreach ($mons as $mon) $ml = array_merge($ml, mats_from_monster($loc, $mon, $luck));
+    $mats = mats_add($pid, $ml);
     foreach ($mons as $mon) {
-        $elite = !empty($mon['elite']);
         $isBoss = !empty($mon['boss']);
-        if (!chance($isBoss ? 30 + $luck / 10 : ($elite ? 4 : 1.2) + $luck / 50)) continue;
-        $wts = $isBoss ? [35, 35, 22, 6.5, 1.3, 0.2] : ($elite ? [55, 32, 11, 1.7, 0.27, 0.03] : [74, 21, 4.4, 0.55, 0.05, 0.005]);
+        if (!$isBoss || !chance(9 + $luck / 20)) continue;
+        $wts = [35, 35, 22, 6.5, 1.3, 0.2];
         $wts[3] *= 1 + $luck / 100; $wts[4] *= 1 + $luck / 80; $wts[5] *= 1 + $luck / 60;
         $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$loc][3]), weighted_pick($wts), 'world'));
         if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);
         $drops[] = $d;
     }
-    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drops' => $drops,
+    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drops' => $drops, 'mats' => $mats,
         'levelup' => $lv['levels'] ? $lv['level'] : 0, 'unlock' => ability_check_unlock($pid)];
 }
 

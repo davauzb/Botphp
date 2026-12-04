@@ -47,7 +47,7 @@ function nft_public(array $n): array
         'stats' => nft_stats($n), 'equipped' => (bool)$n['equipped'], 'locked' => (bool)$n['locked'],
         'hash' => $n['hash'], 'owner_id' => (int)$n['owner_id'], 'minted_at' => (int)$n['minted_at'],
         'img' => img_url('item', $n['tpl'], (int)$n['rarity']),
-        'melt' => nft_melt_value($n),
+        'melt' => intdiv(nft_melt_value($n), 2),
         'upgrade' => (int)$n['plus'] < MAX_PLUS ? nft_upgrade_info($n) : null,
     ];
 }
@@ -136,8 +136,9 @@ function nft_melt(int $pid, int $nftId): int
     return tx(function () use ($pid, $nftId) {
         $n = nft_own($pid, $nftId);
         if ($n['equipped'] || $n['locked']) throw new GameError('Avval yechib oling / bozordan oling.');
-        $g = nft_melt_value($n);
+        $g = intdiv(nft_melt_value($n), 2);
         q('UPDATE players SET gold=gold+? WHERE id=?', [$g, $pid]);
+        $GLOBALS['MELT_MATS'] = mats_add($pid, melt_mats($n));
         q('UPDATE nfts SET owner_id=0, equipped=0 WHERE id=?', [$nftId]); // 0 = kuydirilgan (burn)
         q('INSERT INTO nft_log(nft_id,from_id,to_id,action,price,currency,at) VALUES(?,?,?,?,?,?,?)', [$nftId, $pid, 0, 'burn', $g, 'gold', time()]);
         return $g;

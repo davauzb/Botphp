@@ -124,7 +124,7 @@ function go(v) {
   try { window.Sfx && Sfx.music('menu'); } catch (e) {}
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   window.scrollTo(0, 0);
-  ({ home: vHome, hunt: vHunt, arena: vHunt, top: vTop, guide: vGuide, inv: vInv, shop: vShop, market: vMarket, donate: vDonate, admin: () => window.Admin.render(view) }[v] || vHome)();
+  ({ home: vHome, hunt: vHunt, arena: vHunt, top: vTop, guide: vGuide, inv: vInv, craft: () => window.vCraft(), shop: vShop, market: vMarket, donate: vDonate, admin: () => window.Admin.render(view) }[v] || vHome)();
 }
 
 /* ---------------- modal ---------------- */
@@ -212,7 +212,7 @@ const MODES = [
   { id: 'hunt', icon: '⚔️', name: 'Ov', lv: 1, cost: '1 ⚡', diff: 1, loc: 'orman', desc: "Tezkor jang: 1–3 maxluq. O'rganish uchun eng yaxshi boshlanish." },
   { id: 'world', icon: '🗺', name: 'Sarguzasht', lv: 2, cost: '2 ⚡', diff: 2, loc: 'tog', desc: "Ochiq dunyo: erkin yuring, to'lqinlar, bosslar va boshqa o'yinchilar." },
   { id: 'arena', icon: '🤺', name: 'Arena', lv: 3, cost: '2 ⚡', diff: 2, loc: 'chol', desc: "Boshqa o'yinchiga qarshi avtomatik duel. Reytingingizni oshiring." },
-  { id: 'boss', icon: '👑', name: 'Boss', lv: 4, cost: '5 ⚡', diff: 3, loc: 'vulqon', desc: 'Kuchli boss va uning yordamchilari. NFT mukofot kafolatlangan.' },
+  { id: 'boss', icon: '👑', name: 'Boss', lv: 4, cost: '5 ⚡', diff: 3, loc: 'vulqon', desc: "Kuchli boss: boss qoldiqlari, 🔱 Boss muhri, chizma varaqlari. Kam holda tayyor NFT ham tushadi." },
   { id: 'moba', icon: '🏰', name: 'Soyalar Jangi 5v5', lv: 5, cost: '3 ⚡', diff: 4, loc: 'soyalar', desc: "Jamoaviy jang: 3 yo'lak, minoralar, o'rmon. Dushman kristalini yo'q qiling!" },
 ];
 const played = () => { try { return JSON.parse(localStorage.getItem('sd_played') || '{}'); } catch (e) { return {}; } };
@@ -246,7 +246,8 @@ async function vHome() {
     <p class="rec">💡 Tavsiya: <b>${rec.icon} ${rec.name}</b> — <a href="#" id="rec-go">hozir boshlash</a></p>
     <div class="row" style="gap:8px;margin-bottom:12px">
       <button class="btn ${me.daily_ready ? 'gold' : ''}" style="flex:1" id="daily" ${me.daily_ready ? '' : 'disabled'}>🎁 ${me.daily_ready ? 'Kunlik sovg\'a' : 'Ertaga'} · 🔥 ${me.streak}</button>
-      <button class="btn" style="flex:1" data-go="guide">❓ Qo'llanma</button>
+      <button class="btn" style="flex:1" data-go="top">🏆 Reyting</button>
+      <button class="btn" style="flex:1" data-go="guide">❓</button>
     </div>
     <div class="panel quests" id="quests"><h3>📜 Kunlik vazifalar</h3><div class="loader" style="padding:10px">...</div></div>
     ${me.is_admin ? '<button class="btn gold block" data-go="admin" style="margin-bottom:12px">👑 Admin panel</button>' : ''}
@@ -273,7 +274,8 @@ async function vHome() {
   if (me.level === 1 && !played().hunt) tutorial('home', [
     { t: "👋 Xush kelibsan, " + me.name + "! Bu — sening uying. Bu yerda qahramoning, vazifalar va sovg'alar turadi." },
     { t: "⚔️ O'YNASH tugmasi — barcha jang rejimlari shu yerda. Boshlash uchun <b>Ov</b>ni tanla.", sel: '.playbig' },
-    { t: '📜 Kunlik vazifalarni bajar — oltin, kristall va NFT olasan.', sel: '#quests' },
+    { t: '📜 Kunlik vazifalarni bajar — oltin, kristall va materiallar olasan.', sel: '#quests' },
+    { t: "⚒ <b>Ustaxona</b> — NFT'lar faqat shu yerda yasaladi! Jangdan tushgan materiallarni shu yerda ishlatasan.", sel: '[data-go="craft"]' },
     { t: '❓ Biror narsa tushunarsiz bo\'lsa — Qo\'llanmani och.', sel: '[data-go="guide"]' },
   ]);
 }
@@ -286,14 +288,14 @@ async function loadQuests() {
     ${q.list.map(t => `<div class="qrow ${t.claimed ? 'claimed' : t.done ? 'ready' : ''}"><div class="qi">${t.icon}</div><div class="qx"><b>${esc(t.title)}</b>
       <div class="bar prog"><i style="width:${Math.min(100, t.have / t.need * 100)}%"></i></div><small>${fmt(t.have)} / ${fmt(t.need)} · ${esc(t.reward)}</small></div>
       ${t.claimed ? '<span class="qok">✅</span>' : `<button class="btn ${t.done ? 'gold' : ''}" data-q="${t.i}" ${t.done ? '' : 'disabled'}>Olish</button>`}</div>`).join('')}
-    <div class="qbonus ${q.bonus_ready ? 'ready' : ''}">🎁 <b>Hammasini bajarsang:</b> +30 💎 va NFT imkoniyati ${q.bonus_claimed ? '<span class="qok">✅</span>' : `<button class="btn ${q.bonus_ready ? 'main' : ''}" id="qb" ${q.bonus_ready ? '' : 'disabled'}>Olish</button>`}</div>`;
+    <div class="qbonus ${q.bonus_ready ? 'ready' : ''}">🎁 <b>Hammasini bajarsang:</b> +30 💎 va materiallar ${q.bonus_claimed ? '<span class="qok">✅</span>' : `<button class="btn ${q.bonus_ready ? 'main' : ''}" id="qb" ${q.bonus_ready ? '' : 'disabled'}>Olish</button>`}</div>`;
   box.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
     const r = await api('quest_claim', { i: +b.dataset.q }); snd(r.cur === 'gems' ? 'gem' : 'coin');
     toast(`+${fmt(r.reward)} ${r.cur === 'gems' ? '💎' : '🪙'}`); loadQuests();
   });
   const qb = box.querySelector('#qb'); if (qb) qb.onclick = async () => {
     const r = await api('quest_bonus'); snd('legend');
-    modal(`<h2>🎁 Kunlik bonus!</h2><p>+${r.gems} 💎</p>${r.item ? `<h3>💠 Omadingiz keldi — NFT!</h3><div class="reveal">${card(r.item, { big: true })}</div>` : '<p class="muted">Bu safar NFT tushmadi. Ertaga yana urinib ko\'ring!</p>'}`); loadQuests();
+    modal(`<h2>🎁 Kunlik bonus!</h2><p>+${r.gems} 💎</p>${matsHtml(r.mats)}`); loadQuests();
   };
 }
 
@@ -358,7 +360,7 @@ function vWorld(w) {
       $('#nav').classList.remove('hidden');
       api('state', {}, true).catch(() => {});
       if (r.result === 'dead') modal(`<h2>💀 Halok bo'ldingiz</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p>${r.gold_lost ? '🪙 -' + fmt(r.gold_lost) + ' oltin yo\'qotildi.' : ''} Jon asta-sekin tiklanadi.</p><button class="btn block" onclick="closeModal()">↩️ Qaytish</button>`);
-      else if (r.kills) modal(`<h2>🗺 Sarguzasht tugadi</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p class="muted">Topilgan NFT'lar inventaringizda.</p><button class="btn main block" onclick="closeModal();go('inv')">🎒 Inventar</button>`);
+      else if (r.kills) modal(`<h2>🗺 Sarguzasht tugadi</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p class="muted">Topilgan materiallar ⚒ Ustaxonada.</p><button class="btn main block" onclick="closeModal();go('craft')">⚒ Ustaxona</button>`);
       vLocs('world');
     },
   });
@@ -401,7 +403,8 @@ function battleResult(r) {
       ${r.levelup ? `<div class="unlock">⭐ Yangi daraja: <b>${r.levelup}</b>! (+5 💎)</div>` : ''}
       ${unlockHtml(r.unlock)}
       ${r.kills > 1 ? `<p class="muted">⚔️ ${r.kills} ta maxluq yengildi</p>` : ''}
-      ${(r.drops || (r.drop ? [r.drop] : [])).length ? `<h3 style="margin-top:12px">💠 NFT tushdi!</h3><div class="${(r.drops || []).length > 1 ? 'cards' : ''} reveal">${(r.drops || [r.drop]).map(d => card(d, { big: (r.drops || [r.drop]).length === 1 })).join('')}</div>` : ''}
+      ${matsHtml(r.mats)}
+      ${(r.drops || (r.drop ? [r.drop] : [])).length ? `<h3 style="margin-top:12px">💠 Bossdan NFT tushdi!</h3><div class="${(r.drops || []).length > 1 ? 'cards' : ''} reveal">${(r.drops || [r.drop]).map(d => card(d, { big: (r.drops || [r.drop]).length === 1 })).join('')}</div>` : ''}
       <div style="height:12px"></div><button class="btn main block" id="again">⚔️ Yana ov</button>`);
   } else if (r.result === 'lose') {
     haptic('err');
@@ -421,7 +424,7 @@ async function arenaFight() {
   modal(`<h2>${r.win ? '🏆 G\'alaba!' : '💀 Mag\'lubiyat'}</h2>
     <div class="arena-v"><div class="ftr"><div class="ph" style="background-image:url('${S.me.avatar}')"></div><b>${esc(S.me.name)}</b>${bar('hp', r.me_hp, r.me_max, '❤️')}</div><div class="vs">VS</div>
     <div class="ftr"><div class="ph" style="background-image:url('${r.opp.avatar}')"></div><b>${esc(r.opp.name)}</b><small> Lv ${r.opp.level}</small>${bar('hp', r.en_hp, r.en_max, '❤️')}</div></div>
-    <p>🏆 Reyting: <b>${r.delta >= 0 ? '+' : ''}${r.delta}</b> · 🪙 +${r.gold}</p>${unlockHtml(r.unlock)}
+    <p>🏆 Reyting: <b>${r.delta >= 0 ? '+' : ''}${r.delta}</b> · 🪙 +${r.gold}</p>${matsHtml(r.mats, false)}${unlockHtml(r.unlock)}
     <details class="sect"><summary>📜 Jang tafsiloti</summary><div class="blog">${r.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div></details>
     <button class="btn main block" id="again">⚔️ Yana (2 ⚡)</button>`);
   $('#again').onclick = () => { closeModal(); arenaFight(); };
@@ -447,7 +450,7 @@ function vGuide() {
       <li>Topgan buyumlaringizni <b>🎒 Inventar</b>da kiying — kuchingiz oshadi.</li>
       <li>Har kuni <b>🎁 kunlik sovg'a</b> va <b>📜 vazifalar</b>ni bajaring.</li></ol></details>
     <details class="sect"><summary>💰 Valyutalar</summary><div class="kv2">
-      <span>🪙 Oltin</span><p>Jangdan tushadi. Sandiq, ichimlik, buyum kuchaytirish va bozorda kerak.</p>
+      <span>🪙 Oltin</span><p>Jangdan tushadi. Yasash, sandiq, ichimlik, kuchaytirish va bozorda kerak.</p>
       <span>💎 Kristall</span><p>Noyob valyuta: kunlik sovg'a, vazifalar, bosslardan va donatdan. Qimmat sandiqlar va energiya uchun.</p>
       <span>⚡ Energiya</span><p>Har jang energiya oladi. Har 3 daqiqada +1 o'zi tiklanadi (maks. 30).</p>
       <span>🧪 Ichimlik</span><p>Jang paytida jonning 40% ini tiklaydi.</p></div></details>
@@ -456,6 +459,14 @@ function vGuide() {
       <span>Ov</span><p>◀ ▶ — yurish · ⚔️ ushlab turing — 3 zarbali combo · ✨ skill · 💨 chetlanish. Maxluq ustida <b>!</b> chiqqanda 💨 bossangiz — MUKAMMAL!</p>
       <span>Sarguzasht</span><p>Ekranga barmoq qo'yib suring — joystik. Qizil doira — hujum joyi, undan chiqing. 💥 to'lsa — Ultimate.</p>
       <span>5v5</span><p>Chapda joystik, ⚔️ ushlab turing. Skill tugmasini <b>torting</b> — nishon, qo'yib yuboring. Minoraga askarsiz kirmang. 🏠 — bazaga qaytish.</p></div></details>
+    <details class="sect" open><summary>⚒ NFT qanday olinadi?</summary><ol class="steps">
+      <li><b>Material yig'ing</b> — har bir maxluq o'z joyining rudasi, o'simligi va tanasining bir qismini tashlaydi (100+ xil material).</li>
+      <li><b>Qayta ishlang</b> — ⚗️ 4 ruda + ko'mir → quyma, teri + ip → charm, o'simlik → sharbat, maxluq qismi + sharbat + zarra → yadro.</li>
+      <li><b>Komponent yasang</b> — tig', dasta, plastina, astar, gumbaz, taglik, gardish, halqa (5 tier).</li>
+      <li><b>NFT yasang</b> — komponentlar + buyumning o'ziga xos materiallari. Tier 2+ buyumlar uchun 📜 chizma o'rganish kerak.</li>
+      <li><b>Kamyoblik</b> — 🌟 uchqun bilan: chang → uchqun. Kamyob uchqunlar uchun boss qoldiqlari, 🔱 Boss muhri, 🚩 Jang bayrog'i kerak — barcha rejimlarni o'ynang!</li>
+      <li><b>🔀 Birlashtirish</b> — 3 ta bir xil NFT → 1 ta kamyobroq (Afsonaviygacha). <b>🔥 Eritish</b> — NFT → chang va quyma.</li>
+      <li>👑 Bosslardan juda kam holda tayyor NFT tushadi.</li></ol></details>
     <details class="sect"><summary>💠 NFT va kamyobliklar</summary><p class="muted">Har bir buyum — noyob NFT: token, seriya raqami va tarixi bor. Kamyoblik oshgan sari kuchi oshadi:</p>
       <div class="odds">${R.map(([e, n], i) => `<span style="color:var(--r${i});border-color:var(--r${i})">${e} ${n}</span>`).join('')}</div>
       <p class="muted">Afsonaviy va undan yuqori buyumlar soni cheklangan (masalan #3/25). 🔨 Temirchida +15 gacha kuchaytiring, 🏪 Bozorda soting yoki 🎁 do'stingizga sovg'a qiling.</p></details>
@@ -485,7 +496,7 @@ async function startMoba() {
       if (r.levelup) setTimeout(() => levelUpFx(r.levelup), 400);
       modal(`<h2>${r.win ? '🏆 G\'alaba!' : '💀 Mag\'lubiyat'}</h2><p>⚔️ ${res.k}/${res.d}/${res.a}${res.mvp ? ' · 👑 MVP' : ''} · ⏱ ${Math.floor(r.duration / 60)}:${String(r.duration % 60).padStart(2, '0')}</p>
         <p>📈 +${fmt(r.xp)} XP · 🪙 +${fmt(r.gold)}${r.gems ? ' · 💎 +' + r.gems : ''} · 🏆 ${r.win ? '+18' : '-10'}</p>${unlockHtml(r.unlock)}
-        ${r.drop ? `<h3>💠 NFT mukofot!</h3><div class="reveal">${card(r.drop, { big: true })}</div>` : ''}<button class="btn main block" onclick="closeModal();startMoba()">⚔️ Yana jang</button>`);
+        ${matsHtml(r.mats)}<button class="btn main block" onclick="closeModal();startMoba()">⚔️ Yana jang</button>`);
       vArena();
     },
   });
@@ -499,7 +510,7 @@ async function vInv() {
   const list = r.items.filter(n => S.invTab === 'all' || n.slot === S.invTab);
   view.innerHTML = `<div class="row between"><h2>🎒 NFT Inventar</h2><small>${r.items.length} ta</small></div>
     <div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.invTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    <div class="cards">${list.map(n => card(n)).join('') || ''}</div>${list.length ? '' : '<div class="empty">Bu yerda hali NFT yo\'q.<br>Ovga chiq yoki sandiq och!</div>'}`;
+    <div class="cards">${list.map(n => card(n)).join('') || ''}</div>${list.length ? '' : '<div class="empty">Bu yerda hali NFT yo\'q.<br>⚒ Ustaxonada yasang!</div>'}`;
   view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.invTab = b.dataset.tab; vInv(); });
   bindCards();
 }
@@ -520,7 +531,7 @@ async function nftModal(id, listingId) {
     act.push(n.equipped ? `<button class="btn block" data-a="unequip">🔻 Yechish</button>` : `<button class="btn main block" data-a="equip">✔ Kiyish</button>`);
     if (n.upgrade) act.push(`<button class="btn gold block" data-a="upgrade">🔨 Kuchaytirish +${n.plus + 1} · 🪙 ${fmt(n.upgrade.cost)} · ${n.upgrade.chance}%${n.upgrade.risk ? ' ⚠️' : ''}</button>`);
     act.push(`<div class="grid2"><button class="btn" data-a="sell">🏪 Sotish</button><button class="btn" data-a="gift">🎁 Sovg'a</button></div>`);
-    act.push(`<button class="btn red block" data-a="melt">🔥 Eritish (+🪙 ${fmt(n.melt)})</button>`);
+    act.push(`<button class="btn red block" data-a="melt">🔥 Eritish → chang + quyma (+🪙 ${fmt(n.melt)})</button>`);
   }
   const hist = r.history.map(h => `<div>${new Date(h.at * 1000).toLocaleDateString()} · ${esc(h.action)}${h.from_name ? ' · ' + esc(h.from_name) : ''}${h.to_name ? ' → ' + esc(h.to_name) : ''}${h.price ? ` · ${fmt(h.price)} ${h.currency === 'gems' ? '💎' : '🪙'}` : ''}</div>`).join('');
   modal(`${card(n, { big: true })}
@@ -549,7 +560,8 @@ async function nftAction(a, n, listing) {
   }
   if (a === 'melt') {
     if (!await confirmBox(`🔥 ${n.name} butunlay yo'q qilinadi. Davom etasizmi?`)) return;
-    const r = await api('melt', { id: n.id }); toast(`+${fmt(r.gold)} 🪙`); closeModal(); return refresh();
+    const r = await api('melt', { id: n.id }); snd('coin');
+    modal(`<h2>🔥 Eritildi</h2><p>🪙 +${fmt(r.gold)}</p>${matsHtml(r.mats)}<button class="btn main block" style="margin-top:10px" onclick="closeModal();go('craft')">⚒ Ustaxona</button>`); return refresh();
   }
   if (a === 'sell') {
     modal(`<h2>🏪 Bozorga qo'yish</h2>${card(n, { big: true })}<div style="height:10px"></div>
@@ -585,7 +597,7 @@ async function vShop() {
   view.innerHTML = `<h2>🛒 Do'kon</h2>
     ${r.chests.map(c => `<div class="panel chest"><div class="ci" style="background-image:url('${c.img}')"></div><div style="flex:1">
       <h3 style="margin:0">${esc(c.name)}</h3>
-      <div class="odds">${c.odds.map(o => `<span style="color:${o.color};border-color:${o.color}55">${esc(o.name)} ${o.pct}%</span>`).join('')}</div>
+      <div class="odds">${c.info.map(o => `<span>${esc(o)}</span>`).join('')}</div>
       <div class="row"><button class="btn ${c.currency === 'gold' ? 'gold' : 'gem'}" data-buy="chest:${c.id}" data-q="1">${c.currency === 'gold' ? '🪙' : '💎'} ${fmt(c.price)}</button>
       <button class="btn" data-buy="chest:${c.id}" data-q="10">×10</button></div></div></div>`).join('')}
     <div class="grid2">
@@ -601,7 +613,14 @@ async function buy(what, qty) {
   if (what === 'reroll' && !await confirmBox('Qobiliyat qaytadan tashlanadi. Ishonchingiz komilmi?')) return;
   const r = await api('buy', { what, qty });
   haptic('ok');
-  if (r.items) {
+  if (r.mats) {
+    snd('chest');
+    modal(`<div class="ritual" style="text-align:center"><div class="sigil"></div></div><p class="story" style="text-align:center">Sandiq ochilmoqda...</p>`);
+    setTimeout(() => {
+      const best = Math.max(0, ...r.mats.map(i => i.r)); if (best >= 3) snd('legend'); else snd('gem');
+      modal(`<h2>📦 Sandiq ochildi!</h2>${matsHtml(r.mats, false)}${unlockHtml(r.unlock)}<button class="btn main block" style="margin-top:12px" onclick="closeModal();go('craft')">⚒ Ustaxonaga</button>`);
+    }, 1400);
+  } else if (r.items) {
     snd('chest');
     if (r.items.some(i => i.rarity >= 3)) setTimeout(() => snd('legend'), 1500);
     modal(`<div class="ritual" style="text-align:center"><div class="sigil"></div></div><p class="story" style="text-align:center">Sandiq ochilmoqda...</p>`);

@@ -9,6 +9,7 @@ const QUEST_POOL = [
     'chest'   => ['🎁', '%d ta sandiq och',                  [1, 2, 3],    'gold'],
     'wave'    => ['🌊', 'Sarguzashtda %d ta to\'lqinni tozala', [1, 2, 3], 'gems'],
     'upgrade' => ['🔨', 'Buyumni %d marta kuchaytir',        [1, 2, 3],    'gold'],
+    'craft'   => ['⚒', 'Ustaxonada %d marta narsa yasa',   [3, 5, 8],    'gold'],
     'gold'    => ['🪙', '%d oltin yig\'',                    [800, 1500, 3000], 'gems'],
 ];
 
@@ -103,7 +104,8 @@ function quest_bonus(int $pid): array
         quests_save($pid, $q);
         q('UPDATE players SET gems=gems+30 WHERE id=?', [$pid]);
         $p = player_get($pid);
-        $nft = chance(20) ? nft_public(nft_mint($pid, item_roll_tpl(max(1, min(5, (int)ceil($p['level'] / 10)))), weighted_pick([0, 55, 35, 8.5, 1.3, 0.2]), 'quest')) : null;
-        return ['gems' => 30, 'item' => $nft];
+        $t = max(1, min(5, (int)ceil($p['level'] / 10)));
+        $mats = mats_add($pid, array_merge([['varaq' . $t, 1], ['chang1', 1]], chest_roll('silver', (int)$p['level'])));
+        return ['gems' => 30, 'item' => null, 'mats' => $mats];
     });
 }

@@ -159,7 +159,11 @@ function db_migrations(): array
             player_id INTEGER PRIMARY KEY, started REAL, seed INTEGER, roster TEXT
         );
         ",
-        // 5 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
+        5 => "
+        CREATE TABLE mats(player_id INTEGER, mid TEXT, qty INTEGER DEFAULT 0, PRIMARY KEY(player_id, mid));
+        CREATE TABLE recipes_known(player_id INTEGER, tpl TEXT, PRIMARY KEY(player_id, tpl));
+        ",
+        // 6 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
     ];
 }
 

@@ -57,9 +57,8 @@ function moba_finish(array $p, bool $win, int $k, int $d, int $a, bool $mvp): ar
     if ($win) quest_add($pid, 'arena', 1);
     quest_add($pid, 'kill', $k);
     $drop = null;
-    if ($win && chance($mvp ? 12 : 6)) {
-        $drop = nft_public(nft_mint($pid, item_roll_tpl(max(1, min(5, (int)ceil($L / 10)))), weighted_pick([45, 35, 16, 3.5, 0.45, 0.05]), 'moba'));
-    }
-    return ['win' => $win, 'gold' => $gold, 'xp' => $xp, 'gems' => $gems, 'drop' => $drop, 'levelup' => $lv['levels'] ? $lv['level'] : 0,
+    $ml = $win ? array_merge([['jang_bayroq', $mvp ? 2 : 1]], chest_roll($mvp ? 'crystal' : 'silver', $L)) : chest_roll('wood', $L);
+    $mats = mats_add($pid, $ml);
+    return ['win' => $win, 'gold' => $gold, 'xp' => $xp, 'gems' => $gems, 'drop' => $drop, 'mats' => $mats, 'levelup' => $lv['levels'] ? $lv['level'] : 0,
         'duration' => (int)$dur, 'unlock' => ability_check_unlock($pid)];
 }

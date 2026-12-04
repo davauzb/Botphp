@@ -194,6 +194,7 @@
         if (r.gems) loot(`💎 +${r.gems} kristall`);
         if (r.potion) { potions++; loot('🧪 +1 ichimlik'); }
         (r.drops || []).forEach(d => { loots.push({ x: m.x, y: m.y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, kind: 'nft', color: d.color, r: d.rarity }); if (d.rarity >= 3) snd('legend'); loot(`<span style="color:${d.color}">💠 ${esc(d.rarity_name)}</span> ${esc(d.name)}`); if (d.rarity >= 3) { msg('💠 ' + d.rarity_name.toUpperCase() + ' NFT!', d.color); haptic('success'); } });
+        (r.mats || []).forEach(x => loot(`<span style="color:var(--r${x.r})">${x.e} ${esc(x.name)}</span> ×${x.n}`));
         if (r.levelup) { banner('⭐ YANGI DARAJA', 'Lv ' + r.levelup); snd('levelup'); burst(hero.x, hero.y - 40, '#ffd84d', 40, 260); haptic('success'); }
         if (r.unlock) msg('🌌 Qobiliyat ' + r.unlock.stage + '-bosqich ochildi!', '#c79bff');
         if (!r.left) waveClear();

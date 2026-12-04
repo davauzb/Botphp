@@ -57,10 +57,25 @@ try {
             $res = nft_upgrade($pid, (int)$d['id']);
             break;
         case 'melt':
-            $res = ['gold' => nft_melt($pid, (int)$d['id'])];
+            $res = ['gold' => nft_melt($pid, (int)$d['id']), 'mats' => $GLOBALS['MELT_MATS'] ?? []];
             break;
         case 'gift':
             nft_gift($pid, (int)$d['id'], (int)$d['to']);
+            break;
+        case 'craft':
+            $res = craft_info($pid);
+            break;
+        case 'refine':
+            $res = craft_refine($pid, (string)($d['out'] ?? ''), (int)($d['n'] ?? 1));
+            break;
+        case 'craft_item':
+            $res = craft_item($pid, (string)($d['tpl'] ?? ''), (int)($d['r'] ?? 0));
+            break;
+        case 'learn':
+            $res = craft_learn($pid, (string)($d['tpl'] ?? ''));
+            break;
+        case 'fuse':
+            $res = craft_fuse($pid, (array)($d['ids'] ?? []));
             break;
         case 'locations':
             $res = ['locations' => locations_public($p), 'battle' => battle_get($pid)];

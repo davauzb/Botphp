@@ -316,19 +316,23 @@ function battle_win(array $p, array $b): array
     quest_add($pid, 'kill', count($mons));
     quest_add($pid, 'boss', $isBoss ? 1 : 0);
     quest_add($pid, 'gold', $gold);
-    // NFT tushishi: har bir maxluqdan alohida imkoniyat, boss — kafolatlangan
+    // Materiallar har bir maxluqdan; NFT faqat bossdan va juda kam
     $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
+    $ml = [];
+    foreach ($mons as $mon) $ml = array_merge($ml, mats_from_monster($b['loc'], $mon, $luck));
+    if (chance(40)) $ml[] = ['ov_nishoni', 1];
+    $mats = mats_add($pid, $ml);
     foreach ($mons as $mon) {
-        if (!chance($mon['boss'] ? 22 + $luck / 10 : (1.5 + $luck / 40) * ($mon['rw'] ?? 1))) continue;
-        $w = $mon['boss'] ? [45, 33, 16, 5, 0.9, 0.1] : [74, 21, 4.4, 0.55, 0.05, 0.005];
+        if (!$mon['boss'] || !chance(7 + $luck / 20)) continue;
+        $w = [45, 33, 16, 5, 0.9, 0.1];
         $w[3] *= 1 + $luck / 100; $w[4] *= 1 + $luck / 80; $w[5] *= 1 + $luck / 60;
         $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$b['loc']][3]), weighted_pick($w), $mon['boss'] ? 'boss' : 'drop'));
         if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);
         $drops[] = $d;
     }
     $unlock = ability_check_unlock($pid);
-    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drop' => $drops[0] ?? null, 'drops' => $drops,
+    return ['xp' => $xp, 'gold' => $gold, 'gems' => $gems, 'potion' => $potion, 'drop' => $drops[0] ?? null, 'drops' => $drops, 'mats' => $mats,
         'kills' => count($mons), 'levelup' => $lv['levels'] ? $lv['level'] : 0, 'unlock' => $unlock];
 }
 
@@ -394,7 +398,8 @@ function arena_fight(array $p): array
     if ($win) quest_add($pid, 'arena', 1);
     quest_add($pid, 'gold', $gold);
     $unlock = ability_check_unlock($pid);
-    return ['win' => $win, 'delta' => $delta, 'gold' => $gold, 'log' => array_slice($log, -40),
+    $mats = $win ? mats_add($pid, array_merge([['arena_medal', 1]], chance(30) ? [['chang0', 1]] : [])) : [];
+    return ['win' => $win, 'mats' => $mats, 'delta' => $delta, 'gold' => $gold, 'log' => array_slice($log, -40),
         'opp' => ['name' => $en['name'], 'level' => (int)($opp['level'] ?? $p['level']), 'avatar' => img_url('hero', $opp['element'] ?? 'soya', 0)],
         'me_hp' => max(0, $me['hp']), 'me_max' => $me['hp_max'], 'en_hp' => max(0, $en['hp']), 'en_max' => $en['hp_max'], 'unlock' => $unlock];
 }

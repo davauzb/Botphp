@@ -1,14 +1,11 @@
 <?php
-// 🛒 Do'kon: sandiqlar (NFT chiqaradi), ichimlik, energiya, qobiliyatni qayta tashlash.
+// 🛒 Do'kon: sandiqlar (material to'plamlari), ichimlik, energiya, qobiliyatni qayta tashlash.
 
 function shop_info(): array
 {
     $chests = [];
     foreach (CHESTS as $id => $c) {
-        $odds = [];
-        $sum = array_sum($c[3]);
-        foreach ($c[3] as $r => $w) if ($w > 0) $odds[] = ['rarity' => $r, 'name' => RARITIES[$r]['name'], 'color' => RARITIES[$r]['color'], 'pct' => round($w / $sum * 100, 1)];
-        $chests[] = ['id' => $id, 'name' => $c[0], 'price' => $c[1], 'currency' => $c[2], 'odds' => $odds, 'img' => img_url('chest', $id, $id === 'royal' ? 3 : ($id === 'crystal' ? 2 : 0))];
+        $chests[] = ['id' => $id, 'name' => $c[0], 'price' => $c[1], 'currency' => $c[2], 'info' => CHEST_INFO[$id] ?? [], 'img' => img_url('chest', $id, $id === 'royal' ? 3 : ($id === 'crystal' ? 2 : 0))];
     }
     return [
         'chests' => $chests,
@@ -30,16 +27,10 @@ function shop_buy(array $p, string $what, int $qty = 1): array
             if ($p[$cur] < $total) throw new GameError('Mablag\' yetarli emas.');
             q("UPDATE players SET $cur=$cur-?, chests=chests+? WHERE id=?", [$total, $qty, $pid]);
             quest_add($pid, 'chest', $qty);
-            $tier = max(1, min(5, (int)ceil($p['level'] / 10)));
-            if ($id === 'royal') $tier = max($tier, 3);
-            $items = [];
-            for ($i = 0; $i < $qty; $i++) {
-                $n = nft_public(nft_mint($pid, item_roll_tpl($tier), weighted_pick($weights), 'chest:' . $id));
-                if ($n['rarity'] >= 4) announce_rare($p, $n);
-                $items[] = $n;
-            }
+            $ml = [];
+            for ($i = 0; $i < $qty; $i++) $ml = array_merge($ml, chest_roll($id, (int)$p['level']));
             $unlock = ability_check_unlock($pid);
-            return ['items' => $items, 'unlock' => $unlock];
+            return ['mats' => mats_add($pid, $ml), 'unlock' => $unlock];
         }
         if ($what === 'potion') {
             $cost = POTION_PRICE * $qty;
