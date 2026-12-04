@@ -46,5 +46,6 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 <script src="world.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="app.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="admin.js?b=<?= htmlspecialchars($bust) ?>"></script>
+<script src="ui3d.js?b=<?= htmlspecialchars($bust) ?>"></script>
 </body>
 </html>

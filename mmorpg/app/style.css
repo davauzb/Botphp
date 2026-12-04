@@ -425,3 +425,111 @@ details.sect[open]{padding-bottom:14px}
 /* 🎮 3D Ov */
 .f-stage canvas.f3d{position:absolute;inset:0;display:block;width:100%}
 .f-stage canvas#f-cv.ovl{position:relative;z-index:1;background:transparent}
+
+/* === 3D dizayn qatlami (v1.9.0) — kamyoblik ramkalari va mahkamlangan menyuga tegmaydi === */
+.card { transform-style: preserve-3d; transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease; }
+:root {
+  --d3-shadow: 0 14px 30px rgba(0,0,0,.62), 0 4px 10px rgba(0,0,0,.45);
+  --d3-bevel: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.45);
+  --d3-inset: inset 0 3px 8px rgba(0,0,0,.78), 0 1px 0 rgba(255,255,255,.08);
+}
+
+
+#top {
+  background: linear-gradient(180deg, rgba(28,24,46,.94) 0%, rgba(14,12,24,.92) 100%);
+  border-bottom: 1px solid rgba(199,155,255,.22);
+  box-shadow: 0 8px 24px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+}
+
+#nav {
+  background: linear-gradient(180deg, rgba(24,20,40,.96) 0%, rgba(10,9,18,.98) 100%);
+  border-top: 1px solid rgba(199,155,255,.22);
+  box-shadow: 0 -10px 28px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+#nav button {
+  position: relative;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), filter .18s;
+}
+#nav button.on {
+  transform: translateY(-4px) scale(1.06);
+  text-shadow: 0 0 12px rgba(139,92,255,.85);
+}
+#nav button.on::after {
+  content: '';
+  position: absolute; bottom: 2px; left: 22%; right: 22%; height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.pill {
+  background: linear-gradient(180deg, #2a2542 0%, #171426 100%);
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 4px 10px rgba(0,0,0,.45), var(--d3-bevel);
+  transition: transform .15s;
+}
+.pill:active { transform: translateY(2px) scale(.97); }
+
+.m-box {
+  background: linear-gradient(165deg, rgba(38,33,60,.96) 0%, rgba(22,19,36,.98) 55%, rgba(15,13,25,.99) 100%);
+  border: 1px solid rgba(199,155,255,.2);
+  box-shadow: var(--d3-shadow), var(--d3-bevel);
+  transform-style: preserve-3d;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
+}
+
+.item, .slot {
+  position: relative;
+  background: linear-gradient(160deg, rgba(36,31,56,.95) 0%, rgba(18,15,30,.98) 100%);
+  box-shadow: 0 10px 22px rgba(0,0,0,.55), var(--d3-bevel);
+  transform-style: preserve-3d;
+  transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease;
+}
+.item:hover, .slot:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 16px 32px rgba(0,0,0,.68), 0 0 18px rgba(139,92,255,.28), var(--d3-bevel);
+}
+.item img, .slot img, .abil img, .card .ava {
+  filter: drop-shadow(0 8px 14px rgba(0,0,0,.65));
+  transform: translateZ(12px);
+}
+
+.btn {
+  position: relative;
+  border-bottom: 3px solid rgba(0,0,0,.45);
+  box-shadow: 0 6px 16px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.28);
+  transition: transform .12s ease, box-shadow .12s ease, filter .15s;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 2px 4px rgba(0,0,0,.35);
+}
+
+.bar {
+  background: #0c0a14;
+  box-shadow: var(--d3-inset);
+  border: 1px solid rgba(255,255,255,.08);
+  overflow: hidden;
+}
+.bar > i, .bar > div {
+  position: relative;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,.05) 45%, rgba(0,0,0,.28) 100%);
+  box-shadow: 0 0 12px currentColor;
+}
+
+#modal .m-box {
+  animation: d3ModalIn .26s cubic-bezier(.2,.9,.3,1.1);
+}
+@keyframes d3ModalIn {
+  from { opacity: 0; transform: perspective(900px) rotateX(14deg) translateY(20px) scale(.92); }
+  to   { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); }
+}
+
+.tilt3d-glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.16), transparent 60%);
+  opacity: 0; transition: opacity .2s;
+}

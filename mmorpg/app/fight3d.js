@@ -19,6 +19,8 @@
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
     const cvs = renderer.domElement; cvs.className = 'f3d';
     stage.insertBefore(cvs, stage.firstChild);
     const scene = new T.Scene();
@@ -33,6 +35,7 @@
     sun.position.set(-8, 14, 9); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -6, near: 1, far: 40 });
     scene.add(sun);
+    const rimLight = new T.DirectionalLight(B.hemi[0], 0.65); rimLight.position.set(6, 8, -10); scene.add(rimLight);
     const heroLight = new T.PointLight(o.color, 1.2, 6, 2); scene.add(heroLight);
     const fxLights = [0, 1, 2].map(() => { const l = new T.PointLight(0xffaa55, 0, 7, 2); scene.add(l); return l; });
 
@@ -44,7 +47,7 @@
       g.globalAlpha = 1;
       const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(10, 8); t.encoding = T.sRGBEncoding; return t;
     }
-    const ground = new T.Mesh(new T.PlaneGeometry(120, 80), new T.MeshStandardMaterial({ map: noiseTex(B.ground), roughness: 0.95 }));
+    const ground = new T.Mesh(new T.PlaneGeometry(120, 80), (() => { const tx = noiseTex(B.ground); return new T.MeshStandardMaterial({ map: tx, bumpMap: tx, bumpScale: 0.12, roughness: 0.88, metalness: 0.05 }); })());
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     // jang yo'lagi (sal ochroq)
     const path = new T.Mesh(new T.PlaneGeometry(40, 3.2), new T.MeshStandardMaterial({ color: new T.Color(B.ground[1]).multiplyScalar(1.15), roughness: 1, transparent: true, opacity: 0.55 }));
@@ -159,6 +162,7 @@
     }
 
     // ---------- kadr ----------
+    
     function render(st) {
       const { hero: h, enemies, proj, parts, zones, slashes, bolts, elapsed, shake, G: gr, u } = st;
       groundY = gr;

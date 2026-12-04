@@ -12,7 +12,14 @@ const DEFS = (main, dark, light, eye) => `<defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b030"/><stop offset="1" stop-color="#7a4a06"/></linearGradient>
   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
-  <filter id="rim" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="${eye}" flood-opacity=".55"/></filter>
+  <filter id="rim_old" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="${eye}" flood-opacity=".55"/></filter>
+<filter id="rim" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="b"/>
+    <feSpecularLighting in="b" surfaceScale="5" specularConstant="0.6" specularExponent="48" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting>
+    <feComposite in="sp" in2="SourceAlpha" operator="in" result="sc"/>
+    <feComposite in="SourceGraphic" in2="sc" operator="arithmetic" k1="0" k2="1" k3="0.18" k4="0" result="lit"/>
+    <feDropShadow in="lit" dx="0" dy="10" stdDeviation="9" flood-color="#000" flood-opacity=".75"/>
+  </filter>
 </defs>`;
 
 const shadow = (w = 170) => `<ellipse cx="256" cy="478" rx="${w}" ry="20" fill="#000" opacity=".5" filter="url(#blur)"/>`;

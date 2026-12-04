@@ -121,7 +121,7 @@ const CHEST = {
 function chest(id, r) {
   const c = CHEST[id], P = RP[r];
   return svg(512, 512, P, `${backdrop(P, r, 'chest' + id)}${pedestal(P, 256, 430, 170)}
-    <g filter="url(#drop)" transform="translate(256,300)">
+    <g filter="url(#bevel3d)" transform="translate(256,296)">
       <path d="M-150,-10 L150,-10 L140,120 L-140,120Z" fill="${c.body}" stroke="#120c08" stroke-width="4"/>
       ${c.crystal ? '<g fill="#7fd6ff" opacity=".7"><path d="M-120,0 L-90,-10 L-100,100Z M60,0 L100,-10 L90,100Z"/></g>' : ''}
       ${c.royal ? '<path d="M-150,30 L150,30" stroke="#ffd66b" stroke-width="3" stroke-dasharray="10 6"/>' : ''}
@@ -173,7 +173,7 @@ function ability(id, D) {
       <circle r="150" fill="${c}" opacity=".12" filter="url(#blur)"/>
       <circle r="132" fill="none" stroke="${c}" stroke-width="2" opacity=".55"/>
       <circle r="118" fill="#05030a" opacity=".55"/>
-      <circle r="118" fill="none" stroke="url(#trim)" stroke-width="5"/>
+      <ellipse cx="0" cy="0" rx="144" ry="62" fill="none" stroke="${c}" stroke-width="1.5" opacity=".35" transform="rotate(-12)"/><circle r="118" fill="none" stroke="url(#trim)" stroke-width="6" filter="url(#bevel3d)"/>
       ${Array.from({ length: 24 }, (_, i) => `<path transform="rotate(${i * 15})" d="M0,-126 L0,-${i % 2 ? 132 : 140}" stroke="${c}" stroke-width="2" opacity=".7"/>`).join('')}
       <g filter="url(#glow)" transform="scale(.82)">${MOTIF[id](c)}</g>
     </g>${vignette(768, 432)}`);
