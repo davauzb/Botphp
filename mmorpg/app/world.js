@@ -383,7 +383,7 @@
         }
         return;
       }
-      if (m.st === 'strike') { if (m.t <= 0) { m.st = 'idle'; m.cd = 0.9 + rnd() * 0.8; } return; }
+      if (m.st === 'strike') { if (m.t <= 0) { m.st = 'idle'; m.cd = 0.65 + rnd() * 0.7; } return; }
       let tx, ty, sp = (55 + (m.spd || 10) * 1.1) * sm;
       if (m.aggro) {
         tx = hero.x; ty = hero.y;

@@ -125,7 +125,7 @@
     player.fx = me0.fx || {};
     const laneAssign = [0, 2, 1, 'jungle'];
     data.allies.forEach((a, i) => mkHero(0, a.name, a.element, a.level, false, laneAssign[i], botBase(a.level)));
-    data.enemies.forEach((e, i) => mkHero(1, e.name, e.element, e.level, false, [0, 1, 2, 'jungle', 1][i], botBase(e.level * 0.95)));
+    data.enemies.forEach((e, i) => mkHero(1, e.name, e.element, e.level, false, [0, 1, 2, 'jungle', 1][i], botBase(e.level * 1.12)));
     // minoralar
     [0, 1].forEach(team => LANES.forEach((l, li) => [0.17, 0.33].forEach((t, k) => {
       const p = lanePoint(l, team ? 1 - t : t);

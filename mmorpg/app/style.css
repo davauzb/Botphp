@@ -422,3 +422,6 @@ details.sect[open]{padding-bottom:14px}
 .kv2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:start}
 .kv2 span{font-weight:800;white-space:nowrap}.kv2 p{margin:0;color:#cfc8ee;font-size:13px}
 @media(max-width:420px){.kv2{grid-template-columns:minmax(0,1fr)}.kv2 p{margin-bottom:8px}}
+/* 🎮 3D Ov */
+.f-stage canvas.f3d{position:absolute;inset:0;display:block;width:100%}
+.f-stage canvas#f-cv.ovl{position:relative;z-index:1;background:transparent}

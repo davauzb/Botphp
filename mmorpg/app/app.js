@@ -41,12 +41,14 @@ const snd = n => { try { window.Sfx && Sfx.play(n); } catch (e) {} };
 document.addEventListener('pointerdown', e => { const b = e.target.closest('button,.pack,.card,[data-go]'); if (b && !b.closest('.f-ctl,.w-stage,.fight')) snd('click'); }, { passive: true });
 function soundSettings() {
   const st = (window.Sfx && Sfx.state) || { sfx: true, music: true };
-  modal(`<h2>🔊 Ovoz</h2>
+  modal(`<h2>⚙️ Sozlamalar</h2>
     <label class="tgl"><span>🎵 Musiqa</span><input type="checkbox" id="snd-m" ${st.music ? 'checked' : ''}><i></i></label>
     <label class="tgl"><span>💥 Effektlar</span><input type="checkbox" id="snd-s" ${st.sfx ? 'checked' : ''}><i></i></label>
+    <label class="tgl"><span>🎮 3D grafika (Ov)</span><input type="checkbox" id="g-3d" ${(() => { try { return localStorage.getItem('sd_3d') !== '0'; } catch (e) { return true; } })() ? 'checked' : ''}><i></i></label>
     <p class="muted">Har bir joyning o'z musiqasi bor. Jang paytida musiqa tezlashadi.</p>`);
   $('#snd-m').onchange = e => { Sfx.set('music', e.target.checked); if (e.target.checked) Sfx.music(S.fight ? 'battle' : 'menu'); };
   $('#snd-s').onchange = e => { Sfx.set('sfx', e.target.checked); snd('coin'); };
+  $('#g-3d').onchange = e => { try { localStorage.setItem('sd_3d', e.target.checked ? '1' : '0'); } catch (x) {} toast(e.target.checked ? '🎮 3D yoqildi' : '2D rejim'); };
 }
 
 async function api(a, d = {}, quiet) {
@@ -284,14 +286,14 @@ async function loadQuests() {
     ${q.list.map(t => `<div class="qrow ${t.claimed ? 'claimed' : t.done ? 'ready' : ''}"><div class="qi">${t.icon}</div><div class="qx"><b>${esc(t.title)}</b>
       <div class="bar prog"><i style="width:${Math.min(100, t.have / t.need * 100)}%"></i></div><small>${fmt(t.have)} / ${fmt(t.need)} · ${esc(t.reward)}</small></div>
       ${t.claimed ? '<span class="qok">✅</span>' : `<button class="btn ${t.done ? 'gold' : ''}" data-q="${t.i}" ${t.done ? '' : 'disabled'}>Olish</button>`}</div>`).join('')}
-    <div class="qbonus ${q.bonus_ready ? 'ready' : ''}">🎁 <b>Hammasini bajarsang:</b> +30 💎 va Epik+ NFT ${q.bonus_claimed ? '<span class="qok">✅</span>' : `<button class="btn ${q.bonus_ready ? 'main' : ''}" id="qb" ${q.bonus_ready ? '' : 'disabled'}>Olish</button>`}</div>`;
+    <div class="qbonus ${q.bonus_ready ? 'ready' : ''}">🎁 <b>Hammasini bajarsang:</b> +30 💎 va NFT imkoniyati ${q.bonus_claimed ? '<span class="qok">✅</span>' : `<button class="btn ${q.bonus_ready ? 'main' : ''}" id="qb" ${q.bonus_ready ? '' : 'disabled'}>Olish</button>`}</div>`;
   box.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
     const r = await api('quest_claim', { i: +b.dataset.q }); snd(r.cur === 'gems' ? 'gem' : 'coin');
     toast(`+${fmt(r.reward)} ${r.cur === 'gems' ? '💎' : '🪙'}`); loadQuests();
   });
   const qb = box.querySelector('#qb'); if (qb) qb.onclick = async () => {
     const r = await api('quest_bonus'); snd('legend');
-    modal(`<h2>🎁 Kunlik bonus!</h2><p>+${r.gems} 💎</p><div class="reveal">${card(r.item, { big: true })}</div>`); loadQuests();
+    modal(`<h2>🎁 Kunlik bonus!</h2><p>+${r.gems} 💎</p>${r.item ? `<h3>💠 Omadingiz keldi — NFT!</h3><div class="reveal">${card(r.item, { big: true })}</div>` : '<p class="muted">Bu safar NFT tushmadi. Ertaga yana urinib ko\'ring!</p>'}`); loadQuests();
   };
 }
 

@@ -6,9 +6,9 @@ const RARITIES = [
     0 => ['name' => 'Oddiy',       'emoji' => '⚪', 'color' => '#9aa4b1', 'mult' => 1.0, 'cap' => 0,    'sell' => 40,    'art' => 'simple worn craftsmanship'],
     1 => ['name' => 'Noyob',       'emoji' => '🔵', 'color' => '#3b8bff', 'mult' => 1.45, 'cap' => 0,   'sell' => 120,   'art' => 'fine craftsmanship, faint blue magical glow'],
     2 => ['name' => 'Epik',        'emoji' => '🟣', 'color' => '#a54bff', 'mult' => 2.1, 'cap' => 0,    'sell' => 450,   'art' => 'epic, glowing purple runes, magical particles'],
-    3 => ['name' => 'Afsonaviy',   'emoji' => '🟡', 'color' => '#ffb423', 'mult' => 3.0, 'cap' => 1000, 'sell' => 1800,  'art' => 'legendary, radiant golden aura, ornate gold filigree'],
-    4 => ['name' => 'Mifik',       'emoji' => '🔴', 'color' => '#ff3b4e', 'mult' => 4.3, 'cap' => 200,  'sell' => 7000,  'art' => 'mythic, crimson flames, ancient glowing sigils, divine power'],
-    5 => ['name' => 'Taqiqlangan', 'emoji' => '⚫', 'color' => '#18e0d0', 'mult' => 6.2, 'cap' => 25,   'sell' => 25000, 'art' => 'forbidden cursed artifact, swirling void energy, cosmic black and cyan, otherworldly'],
+    3 => ['name' => 'Afsonaviy',   'emoji' => '🟡', 'color' => '#ffb423', 'mult' => 3.0, 'cap' => 300,  'sell' => 1800,  'art' => 'legendary, radiant golden aura, ornate gold filigree'],
+    4 => ['name' => 'Mifik',       'emoji' => '🔴', 'color' => '#ff3b4e', 'mult' => 4.3, 'cap' => 50,   'sell' => 7000,  'art' => 'mythic, crimson flames, ancient glowing sigils, divine power'],
+    5 => ['name' => 'Taqiqlangan', 'emoji' => '⚫', 'color' => '#18e0d0', 'mult' => 6.2, 'cap' => 10,   'sell' => 25000, 'art' => 'forbidden cursed artifact, swirling void energy, cosmic black and cyan, otherworldly'],
 ];
 
 const SLOTS = [
@@ -158,10 +158,10 @@ const MONSTER_ART = [
 
 // Sandiqlar: id => [nom, narx, valyuta, kamyoblik og'irliklari]
 const CHESTS = [
-    'wood'    => ["Yog'och sandiq",     600,  'gold', [70, 25, 5, 0, 0, 0],      'a wooden treasure chest'],
-    'silver'  => ['Kumush sandiq',      2500, 'gold', [35, 42, 19, 4, 0, 0],     'a silver treasure chest'],
-    'crystal' => ['Kristall sandiq',    60,   'gems', [0, 40, 38, 17, 4.4, 0.6], 'a glowing blue crystal treasure chest'],
-    'royal'   => ['Afsonaviy sandiq',   220,  'gems', [0, 0, 40, 40, 16, 4],     'a royal golden legendary treasure chest with jewels'],
+    'wood'    => ["Yog'och sandiq",     600,  'gold', [84, 15, 1, 0, 0, 0],      'a wooden treasure chest'],
+    'silver'  => ['Kumush sandiq',      2500, 'gold', [58, 34, 7.4, 0.6, 0, 0],  'a silver treasure chest'],
+    'crystal' => ['Kristall sandiq',    60,   'gems', [0, 66, 27, 6, 0.9, 0.1], 'a glowing blue crystal treasure chest'],
+    'royal'   => ['Afsonaviy sandiq',   220,  'gems', [0, 30, 46, 19, 4.3, 0.7], 'a royal golden legendary treasure chest with jewels'],
 ];
 
 // Donat paketlari (so'm) va Telegram Stars paketlari

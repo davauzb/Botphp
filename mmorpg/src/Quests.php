@@ -103,7 +103,7 @@ function quest_bonus(int $pid): array
         quests_save($pid, $q);
         q('UPDATE players SET gems=gems+30 WHERE id=?', [$pid]);
         $p = player_get($pid);
-        $nft = nft_public(nft_mint($pid, item_roll_tpl(max(1, min(5, (int)ceil($p['level'] / 10)))), weighted_pick([0, 0, 55, 33, 10, 2]), 'quest'));
+        $nft = chance(20) ? nft_public(nft_mint($pid, item_roll_tpl(max(1, min(5, (int)ceil($p['level'] / 10)))), weighted_pick([0, 55, 35, 8.5, 1.3, 0.2]), 'quest')) : null;
         return ['gems' => 30, 'item' => $nft];
     });
 }

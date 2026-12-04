@@ -48,12 +48,14 @@
       </div>`;
     const cv = root.querySelector('#f-cv'), ctx = cv.getContext('2d');
     let W = 0, H = 0, G = 0, u = 1, dpr = Math.min(2, window.devicePixelRatio || 1);
+    let R3 = null;
     function resize() {
       const r = cv.parentElement.getBoundingClientRect();
       W = r.width; H = Math.round(clamp(window.innerHeight * 0.48, 230, 420));
       cv.style.height = H + 'px';
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       G = H * 0.82; u = clamp(W / 420, 0.75, 1.8);
+      if (R3) R3.resize(W, H);
     }
     resize();
     const onResize = () => { const k = W ? 1 / W : 0; const old = W; resize(); if (old) { hero.x *= W / old; enemies.forEach(e => e.x *= W / old); } };
@@ -87,6 +89,12 @@
     const proj = [], parts = [], floats = [], zones = [], slashes = [], bolts = [];
     let shake = 0, hitstop = 0, slowmo = 0, elapsed = 0, over = false, endT = 0, result = null, combo = 0, comboShowT = 0;
     const keys = { L: false, R: false, atk: false };
+    // 🎮 3D grafika (Three.js). Sozlamada o'chirilsa yoki WebGL bo'lmasa — 2D
+    let want3D = true; try { want3D = localStorage.getItem('sd_3d') !== '0'; } catch (e) {}
+    if (want3D && window.Fight3D && Fight3D.ok()) {
+      try { R3 = Fight3D.create(cv.parentElement, { loc: battle.loc, bg: battle.bg, color: col }); R3.resize(W, H); cv.classList.add('ovl'); }
+      catch (e) { R3 = null; }
+    }
 
     // ---------- yordamchilar ----------
     function float(x, y, text, color, big) { floats.push({ x, y, text, color, big, t: 0, vy: -60 * u }); }
@@ -311,7 +319,7 @@
           }
         }
       } else if (e.st === 'strike') {
-        if (e.t <= 0) { e.st = 'idle'; e.cd = (e.boss ? 0.9 + rnd() * 0.7 : 0.9 + rnd() * 0.9) * rage; e.move = null; }
+        if (e.t <= 0) { e.st = 'idle'; e.cd = (e.boss ? 0.7 + rnd() * 0.6 : 0.65 + rnd() * 0.7) * rage; e.move = null; }
       }
     }
 
@@ -495,6 +503,36 @@
       });
       ctx.globalAlpha = 1;
     }
+    // 3D rejimda: matnlar, jon chiziqlari va ogohlantirishlar (proyeksiya orqali)
+    function drawOverlay3D() {
+      enemies.forEach(e => {
+        if (e.dead || e.alpha <= 0) return;
+        const top = R3.toScreen(e.x, G - e.size * 1.95);
+        if (!e.boss) {
+          const bw = 60 * u, bx = top.x - bw / 2;
+          ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(bx - 1, top.y - 1, bw + 2, 7 * u);
+          ctx.fillStyle = '#ff4d6d'; ctx.fillRect(bx, top.y, bw * clamp(e.hp / e.hp_max, 0, 1), 5 * u);
+          ctx.font = `700 ${10 * u}px Inter,sans-serif`; ctx.fillStyle = '#e6e0ff'; ctx.textAlign = 'center'; ctx.fillText('Lv ' + e.lvl, top.x, top.y - 4 * u);
+        }
+        if (e.st === 'windup') {
+          const k = 1 - e.t / e.tw;
+          ctx.font = `900 ${(26 + k * 12) * u}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
+          const tx = e.move === 'slam' ? '⬇!' : e.move === 'shot' ? '➶!' : '!';
+          ctx.strokeText(tx, top.x, top.y - 14 * u); ctx.fillStyle = k > 0.75 ? '#ffd84d' : '#ff4d5e'; ctx.fillText(tx, top.x, top.y - 14 * u);
+        }
+        if (e.stun > 0) { ctx.font = `${20 * u}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('💫', top.x + Math.sin(elapsed * 8) * 12 * u, top.y - 12 * u); }
+        if (e.burn) { const p = R3.toScreen(e.x + e.size * 0.4, G - e.size); ctx.font = `${14 * u}px sans-serif`; ctx.fillText('🔥', p.x, p.y); }
+      });
+      if (hero.critNext) { const p = R3.toScreen(hero.x, G - 120 * u); ctx.font = `800 ${13 * u}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#7cf2ff'; ctx.fillText('✦ KRIT', p.x, p.y); }
+      floats.forEach(f => {
+        const p = R3.toScreen(f.x, f.y);
+        ctx.globalAlpha = 1 - Math.max(0, f.t - 0.5) * 2.5;
+        ctx.font = `800 ${(f.big ? 26 : 17) * u * (f.t < 0.1 ? 1.4 - f.t * 4 : 1)}px Inter,sans-serif`; ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.text, p.x, p.y); ctx.fillStyle = f.color; ctx.fillText(f.text, p.x, p.y);
+      });
+      ctx.globalAlpha = 1;
+      bolts.forEach(b => { ctx.fillStyle = `rgba(235,255,160,${0.22 * (1 - b.t / 0.3)})`; ctx.fillRect(0, 0, W, H); });
+    }
     function drawVignette() {
       const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
       ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
@@ -531,6 +569,11 @@
         updateHero(dt); enemies.forEach(e => updateEnemy(e, dt)); updateProj(dt); updateFx(dt);
         if (result) { endT -= dt / (slowmo > 0 ? 0.35 : 1); if (endT <= 0) finish(); }
       }
+      if (R3) {
+        try { R3.render({ hero, enemies, proj, parts, zones, slashes, bolts, elapsed, shake, G, u }); }
+        catch (e) { console.error(e); R3.dispose(); R3 = null; cv.classList.remove('ovl'); }
+      }
+      if (R3) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); drawOverlay3D(); drawVignette(); hud(); return; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
       if (shake > 0) ctx.translate((rnd() - 0.5) * shake, (rnd() - 0.5) * shake);
@@ -547,6 +590,7 @@
 
     function cleanup() {
       cancelAnimationFrame(raf);
+      if (R3) { try { R3.dispose(); } catch (e) {} R3 = null; }
       window.removeEventListener('resize', onResize); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku);
       document.removeEventListener('visibilitychange', vis);
     }

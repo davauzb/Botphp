@@ -21,10 +21,10 @@ function monster_make(string $locId, int $playerLevel, bool $boss): array
     $L = max($loc[1], min($loc[2], $playerLevel + mt_rand(-1, 2)));
     $idx = mt_rand(0, count($loc[4]) - 1);
     $name = $boss ? $loc[5] : $loc[4][$idx];
-    $hp = (int)((50 + $L * 22) * ($boss ? 3.2 : 1));
+    $hp = (int)((85 + $L * 34) * ($boss ? 3.8 : 1));
     return [
         'name' => $name, 'lvl' => $L, 'hp' => $hp, 'hp_max' => $hp,
-        'atk' => (int)((8 + $L * 3.3) * ($boss ? 1.45 : 1)), 'def' => (int)((3 + $L * 1.9) * ($boss ? 1.3 : 1)),
+        'atk' => (int)((10 + $L * 3.9) * ($boss ? 1.6 : 1)), 'def' => (int)((4 + $L * 2.3) * ($boss ? 1.4 : 1)),
         'spd' => 8 + $L, 'luck' => 3, 'fx' => $boss ? ['crit' => 8] : [], 'mana' => 0, 'mana_max' => 0,
         'boss' => $boss, 'stunned' => false, 'revived' => false,
         'img' => img_url('mon', $name, $boss ? 3 : 0),
@@ -320,8 +320,8 @@ function battle_win(array $p, array $b): array
     $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
     foreach ($mons as $mon) {
-        if (!chance($mon['boss'] ? 100 : (11 + $luck / 10) * ($mon['rw'] ?? 1))) continue;
-        $w = $mon['boss'] ? [18, 34, 30, 13, 4, 1] : [62, 26, 9, 2.5, 0.45, 0.05];
+        if (!chance($mon['boss'] ? 22 + $luck / 10 : (1.5 + $luck / 40) * ($mon['rw'] ?? 1))) continue;
+        $w = $mon['boss'] ? [45, 33, 16, 5, 0.9, 0.1] : [74, 21, 4.4, 0.55, 0.05, 0.005];
         $w[3] *= 1 + $luck / 100; $w[4] *= 1 + $luck / 80; $w[5] *= 1 + $luck / 60;
         $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$b['loc']][3]), weighted_pick($w), $mon['boss'] ? 'boss' : 'drop'));
         if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);

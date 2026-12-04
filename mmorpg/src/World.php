@@ -138,8 +138,8 @@ function world_reward(int $pid, array $mons, array $fx, string $loc, bool $night
     foreach ($mons as $mon) {
         $elite = !empty($mon['elite']);
         $isBoss = !empty($mon['boss']);
-        if (!$isBoss && !chance(($elite ? 35 : 9) + $luck / 10)) continue;
-        $wts = $isBoss ? [10, 30, 32, 18, 7, 3] : ($elite ? [30, 36, 22, 9, 2.6, 0.4] : [62, 26, 9, 2.5, 0.45, 0.05]);
+        if (!chance($isBoss ? 30 + $luck / 10 : ($elite ? 4 : 1.2) + $luck / 50)) continue;
+        $wts = $isBoss ? [35, 35, 22, 6.5, 1.3, 0.2] : ($elite ? [55, 32, 11, 1.7, 0.27, 0.03] : [74, 21, 4.4, 0.55, 0.05, 0.005]);
         $wts[3] *= 1 + $luck / 100; $wts[4] *= 1 + $luck / 80; $wts[5] *= 1 + $luck / 60;
         $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$loc][3]), weighted_pick($wts), 'world'));
         if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);

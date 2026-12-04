@@ -1,7 +1,7 @@
 <?php
 // WebApp kirish sahifasi. Versiya har yangilanishda o'zgaradi -> brauzer keshi avtomatik tozalanadi.
 $v = trim(@file_get_contents(dirname(__DIR__) . '/version.txt') ?: '1');
-$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/fight.js') . @filemtime(__DIR__ . '/audio.js') . @filemtime(__DIR__ . '/moba.js') . @filemtime(__DIR__ . '/world.js') . @filemtime(__DIR__ . '/admin.js') . @filemtime(__DIR__ . '/style.css');
+$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/fight.js') . @filemtime(__DIR__ . '/audio.js') . @filemtime(__DIR__ . '/moba.js') . @filemtime(__DIR__ . '/fight3d.js') . @filemtime(__DIR__ . '/world.js') . @filemtime(__DIR__ . '/admin.js') . @filemtime(__DIR__ . '/style.css');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 ?><!doctype html>
 <html lang="uz">
@@ -39,6 +39,8 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 <div id="toast"></div>
 <script>window.APP_VERSION = <?= json_encode($v) ?>;</script>
 <script src="audio.js?b=<?= htmlspecialchars($bust) ?>"></script>
+<script src="vendor/three.min.js?v=r128"></script>
+<script src="fight3d.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="fight.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="moba.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="world.js?b=<?= htmlspecialchars($bust) ?>"></script>
