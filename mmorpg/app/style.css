@@ -285,3 +285,52 @@ h3.gold{font-family:Cinzel,serif;display:inline-block}
 .opts2{display:grid;gap:4px}
 .opts2 .fbtn{animation:fade .5s both}
 .opts2 .fbtn:nth-child(2){animation-delay:.08s}.opts2 .fbtn:nth-child(3){animation-delay:.16s}.opts2 .fbtn:nth-child(4){animation-delay:.24s}
+
+/* 🛑 O'yin paytida sahifa siljimaydi va Telegram uni yopmaydi */
+html,body{overscroll-behavior:none}
+body.playing{overflow:hidden;position:fixed;inset:0;width:100%;touch-action:none}
+body.playing #view{height:100%;overflow:hidden}
+
+/* ---------- 📜 vazifalar ---------- */
+.quests .qrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.quests .qi{font-size:24px;text-align:center}
+.quests .qx b{font-size:13px;display:block}
+.quests .qx small{font-size:11px;color:var(--muted)}
+.quests .qx .bar{margin:5px 0 3px}
+.quests .qrow .btn{padding:8px 12px;font-size:12px}
+.quests .qrow.ready{background:linear-gradient(90deg,rgba(255,200,60,.08),transparent);border-radius:10px}
+.quests .qrow.claimed{opacity:.55}
+.quests .qok{font-size:20px}
+.quests .qbonus{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;background:#0004;border:1px dashed var(--line);border-radius:12px;padding:10px}
+.quests .qbonus.ready{border-color:var(--gold);box-shadow:0 0 16px -6px var(--gold)}
+.quests .qbonus .btn{padding:8px 12px;font-size:12px;flex:none}
+#nav button{position:relative}
+#nav button.dot::after{content:"";position:absolute;top:4px;right:28%;width:9px;height:9px;border-radius:50%;background:#ff3b4e;box-shadow:0 0 8px #ff3b4e}
+#t-snd{cursor:pointer}
+.tgl{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-weight:700;cursor:pointer}
+.tgl input{display:none}
+.tgl i{width:48px;height:28px;border-radius:20px;background:#3a3350;position:relative;transition:.2s}
+.tgl i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.tgl input:checked+i{background:var(--accent)}
+.tgl input:checked+i::after{left:23px}
+/* ⭐ daraja oshdi */
+.lvlup{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:80;text-align:center;pointer-events:none;animation:lvl 2.6s ease-out forwards}
+.lvlup b{display:block;font:800 22px Cinzel,serif;color:#ffe08a;text-shadow:0 0 20px #ffb423,0 2px 6px #000}
+.lvlup span{display:block;font:800 96px/1 Cinzel,serif;background:linear-gradient(180deg,#fffbe0,#ffcf5a 50%,#d07a10);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(255,180,40,.8))}
+.lvlup small{color:#fff;font-weight:700;text-shadow:0 2px 6px #000}
+@keyframes lvl{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+/* 💥 ultimate, boss, banner (ochiq dunyo) */
+.f-act .ult{position:relative;overflow:hidden;border-color:#6b5414!important}
+.f-act .ult .fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(255,140,30,.65),rgba(255,220,90,.35));pointer-events:none;transition:height .2s}
+.f-act .ult.ready{border-color:#ffcf5a!important;animation:ultGlow 1s ease-in-out infinite}
+@keyframes ultGlow{50%{box-shadow:0 0 24px #ffb423,0 0 4px #fff inset}}
+.w-boss{position:absolute;left:12%;right:12%;top:112px;text-align:center;font-size:12px;font-weight:800;color:#ffb1d8;text-shadow:0 2px 6px #000;pointer-events:none}
+.w-boss .f-bar{height:12px;border-color:#ff2bd6aa}
+.w-boss .f-bar i{background:linear-gradient(90deg,#8a0a4a,#ff2bd6,#ff9a4d)}
+.w-banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0}
+.w-banner.show{animation:bnr 2s ease-out}
+.w-banner b{display:block;font:800 clamp(24px,7vw,36px) Cinzel,serif;color:#ffe08a;text-shadow:0 0 18px rgba(255,160,40,.8),0 3px 6px #000;letter-spacing:.02em}
+.w-banner small{display:block;color:#fff;font-weight:700;text-shadow:0 2px 6px #000;margin-top:2px}
+@keyframes bnr{0%{opacity:0;transform:scale(1.8)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.who small{white-space:nowrap}
+@media(max-width:430px){#top .pill{padding:4px 6px;font-size:11px}.who b{max-width:84px}.cur{gap:4px}.who img{width:32px;height:32px}}

@@ -1,6 +1,20 @@
 /* 🌑 Soyalar Dunyosi — Telegram WebApp */
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0b0a12'); tg.setBackgroundColor('#0b0a12'); } catch (e) {} }
+// 🛑 Pastga surganda WebApp yopilib ketmasin (Telegram Bot API 7.7+)
+function lockSwipes() { try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+lockSwipes();
+/** O'yin (jang / ochiq dunyo) vaqtida: yopishdan oldin tasdiq + sahifa umuman siljimaydi */
+function playMode(on) {
+  document.body.classList.toggle('playing', on);
+  lockSwipes();
+  try { on ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
+  if (on) window.scrollTo(0, 0);
+}
+// Eski Telegram versiyalari uchun: o'yin maydonida sahifa "tortilmasin"
+document.addEventListener('touchmove', e => {
+  if (document.body.classList.contains('playing') && !e.target.closest('.blog,.m-box,.w-emotes')) e.preventDefault();
+}, { passive: false });
 
 const S = { me: null, view: 'home', invTab: 'all', mkTab: '', mkSort: 'new', topTab: 'level', battle: null, poll: null };
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,6 +34,19 @@ function toast(msg, err) {
   $('#toast').appendChild(d);
   setTimeout(() => d.remove(), 2600);
   haptic(err ? 'err' : 'light');
+  if (err) snd('error');
+}
+const snd = n => { try { window.Sfx && Sfx.play(n); } catch (e) {} };
+// 🔊 Tugmalar ovozi (o'yin boshqaruvidan tashqari)
+document.addEventListener('pointerdown', e => { const b = e.target.closest('button,.pack,.card,[data-go]'); if (b && !b.closest('.f-ctl,.w-stage,.fight')) snd('click'); }, { passive: true });
+function soundSettings() {
+  const st = (window.Sfx && Sfx.state) || { sfx: true, music: true };
+  modal(`<h2>🔊 Ovoz</h2>
+    <label class="tgl"><span>🎵 Musiqa</span><input type="checkbox" id="snd-m" ${st.music ? 'checked' : ''}><i></i></label>
+    <label class="tgl"><span>💥 Effektlar</span><input type="checkbox" id="snd-s" ${st.sfx ? 'checked' : ''}><i></i></label>
+    <p class="muted">Har bir joyning o'z musiqasi bor. Jang paytida musiqa tezlashadi.</p>`);
+  $('#snd-m').onchange = e => { Sfx.set('music', e.target.checked); if (e.target.checked) Sfx.music(S.fight ? 'battle' : 'menu'); };
+  $('#snd-s').onchange = e => { Sfx.set('sfx', e.target.checked); snd('coin'); };
 }
 
 async function api(a, d = {}, quiet) {
@@ -51,6 +78,14 @@ function setMe(me) {
   $('#t-energy').textContent = `⚡ ${me.energy}/${me.energy_max}`;
   $('#t-gold').textContent = `🪙 ${fmt(me.gold)}`;
   $('#t-gems').innerHTML = `💎 ${fmt(me.gems)} <i>+</i>`;
+  const ub = document.querySelector('#nav [data-go="home"]'); if (ub) ub.classList.toggle('dot', (me.quests_ready || 0) > 0 || !!me.daily_ready);
+  if (S.lastLevel && me.level > S.lastLevel && !S.fight) levelUpFx(me.level);
+  S.lastLevel = me.level;
+}
+function levelUpFx(lv) {
+  snd('levelup'); haptic('ok');
+  const d = document.createElement('div'); d.className = 'lvlup'; d.innerHTML = `<b>⭐ YANGI DARAJA</b><span>${lv}</span><small>+5 💎 · jon to'ldi</small>`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
 }
 
 /* ---------------- router ---------------- */
@@ -62,6 +97,7 @@ function go(v) {
   if (S.fight) return; // jang paytida menyuga o'tib bo'lmaydi
   S.view = v;
   clearInterval(S.poll);
+  try { window.Sfx && Sfx.music('menu'); } catch (e) {}
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   window.scrollTo(0, 0);
   ({ home: vHome, hunt: vHunt, arena: vArena, inv: vInv, shop: vShop, market: vMarket, donate: vDonate, admin: () => window.Admin.render(view) }[v] || vHome)();
@@ -115,6 +151,7 @@ function unlockHtml(u) { return u ? `<div class="unlock">🌌 <b>Belgi yonib ket
 
 /* ================= 🔮 UYG'ONISH MAROSIMI ================= */
 async function awakening(questions) {
+  try { window.Sfx && Sfx.music('menu'); } catch (e) {}
   $('#top').classList.add('hidden'); $('#nav').classList.add('hidden');
   const ans = {};
   const BTN = ['fire', 'ice', 'storm', 'shadow'];
@@ -170,6 +207,7 @@ async function vHome() {
       <div style="height:10px"></div>
       <button class="btn ${me.daily_ready ? 'gold' : ''} block" id="daily" ${me.daily_ready ? '' : 'disabled'}>🎁 ${me.daily_ready ? 'Kunlik sovg\'ani olish' : 'Ertaga qayting'} · 🔥 ${me.streak} kun</button>
     </div>
+    <div class="panel quests" id="quests"><h3>📜 Kunlik vazifalar</h3><div class="loader" style="padding:10px">...</div></div>
     ${me.is_admin ? '<button class="btn gold block" data-go="admin" style="margin-bottom:12px">👑 Admin panel</button>' : ''}
     <h3>🔮 Sirli qobiliyat</h3>
     ${abilityCard(me.ability)}
@@ -184,15 +222,35 @@ async function vHome() {
       <h3>👥 Do'stlarni taklif qil</h3><p class="muted" style="margin:0 0 8px">Har bir uyg'ongan do'st uchun +25 💎</p>
       <div class="copy" id="ref">🔗 ${esc(me.ref_link)}</div>
     </div>`;
+  loadQuests();
   const d = $('#daily');
   d.onclick = async () => {
     const r = await api('daily');
-    haptic('ok');
+    haptic('ok'); snd('coin'); setTimeout(() => snd('gem'), 150);
     modal(`<h2>🎁 Kunlik sovg'a</h2><p>🔥 Ketma-ket: <b>${r.streak}</b> kun</p><p>+${fmt(r.gold)} 🪙 · +${r.gems} 💎${r.potions ? ` · +${r.potions} 🧪` : ''}</p>${unlockHtml(r.unlock)}<p class="muted">7-kuni 40 💎!</p>`);
     vHome();
   };
   bindCards();
   $('#ref').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(me.ref_link); tg && tg.openTelegramLink && tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(me.ref_link) + '&text=' + encodeURIComponent("🌑 Soyalar Dunyosida sirli qobiliyatingni och!")); };
+}
+
+async function loadQuests() {
+  const box = $('#quests'); if (!box) return;
+  let q; try { q = await api('quests', {}, true); } catch (e) { return; }
+  const h = Math.floor(q.reset_in / 3600), m = Math.floor(q.reset_in % 3600 / 60);
+  box.innerHTML = `<div class="row between"><h3 style="margin:0">📜 Kunlik vazifalar</h3><small>⏳ ${h}s ${m}d</small></div>
+    ${q.list.map(t => `<div class="qrow ${t.claimed ? 'claimed' : t.done ? 'ready' : ''}"><div class="qi">${t.icon}</div><div class="qx"><b>${esc(t.title)}</b>
+      <div class="bar prog"><i style="width:${Math.min(100, t.have / t.need * 100)}%"></i></div><small>${fmt(t.have)} / ${fmt(t.need)} · ${esc(t.reward)}</small></div>
+      ${t.claimed ? '<span class="qok">✅</span>' : `<button class="btn ${t.done ? 'gold' : ''}" data-q="${t.i}" ${t.done ? '' : 'disabled'}>Olish</button>`}</div>`).join('')}
+    <div class="qbonus ${q.bonus_ready ? 'ready' : ''}">🎁 <b>Hammasini bajarsang:</b> +30 💎 va Epik+ NFT ${q.bonus_claimed ? '<span class="qok">✅</span>' : `<button class="btn ${q.bonus_ready ? 'main' : ''}" id="qb" ${q.bonus_ready ? '' : 'disabled'}>Olish</button>`}</div>`;
+  box.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
+    const r = await api('quest_claim', { i: +b.dataset.q }); snd(r.cur === 'gems' ? 'gem' : 'coin');
+    toast(`+${fmt(r.reward)} ${r.cur === 'gems' ? '💎' : '🪙'}`); loadQuests();
+  });
+  const qb = box.querySelector('#qb'); if (qb) qb.onclick = async () => {
+    const r = await api('quest_bonus'); snd('legend');
+    modal(`<h2>🎁 Kunlik bonus!</h2><p>+${r.gems} 💎</p><div class="reveal">${card(r.item, { big: true })}</div>`); loadQuests();
+  };
 }
 
 /* ================= ⚔️ JANG ================= */
@@ -219,11 +277,13 @@ async function vHunt() {
 function vWorld(w) {
   // 🗺 Ochiq dunyo (app/world.js)
   $('#nav').classList.add('hidden');
+  playMode(true);
   window.scrollTo(0, 0);
   S.fight = window.World.start(w, {
     root: view, element: S.me.element, potions: S.me.potions, api,
     onEnd: r => {
       S.fight = null;
+      playMode(false);
       $('#nav').classList.remove('hidden');
       api('state', {}, true).catch(() => {});
       if (r.result === 'dead') modal(`<h2>💀 Halok bo'ldingiz</h2><p>⚔️ ${r.kills} ta maxluq yengildi · 🌊 ${r.wave}-to'lqin</p><p>${r.gold_lost ? '🪙 -' + fmt(r.gold_lost) + ' oltin yo\'qotildi.' : ''} Jon asta-sekin tiklanadi.</p><button class="btn block" onclick="closeModal()">↩️ Qaytish</button>`);
@@ -237,11 +297,13 @@ function vBattle() {
   // ⚔️ Real vaqt jangi (app/fight.js)
   const b = S.battle;
   $('#nav').classList.add('hidden');
+  playMode(true);
   window.scrollTo(0, 0);
   S.fight = window.Fight.start(b, {
     root: view, element: S.me.element, potions: S.me.potions,
     onEnd: async res => {
       S.fight = null;
+      playMode(false);
       $('#nav').classList.remove('hidden');
       let r;
       try { r = await api('finish', { result: res.result, hp: res.hp, potions: res.potions }); }
@@ -254,7 +316,9 @@ function vBattle() {
 
 function battleResult(r) {
   if (r.result === 'win') {
-    haptic('ok');
+    haptic('ok'); snd('coin');
+    if (r.levelup) setTimeout(() => levelUpFx(r.levelup), 400);
+    if ((r.drops || []).some(d => d.rarity >= 3)) setTimeout(() => snd('legend'), 600);
     modal(`<h2>🏆 G'alaba!</h2>
       <p>📈 +${fmt(r.xp)} XP · 🪙 +${fmt(r.gold)}${r.gems ? ` · 💎 +${r.gems}` : ''}${r.potion ? ' · 🧪 +1' : ''}</p>
       ${r.levelup ? `<div class="unlock">⭐ Yangi daraja: <b>${r.levelup}</b>! (+5 💎)</div>` : ''}
@@ -409,6 +473,8 @@ async function buy(what, qty) {
   const r = await api('buy', { what, qty });
   haptic('ok');
   if (r.items) {
+    snd('chest');
+    if (r.items.some(i => i.rarity >= 3)) setTimeout(() => snd('legend'), 1500);
     modal(`<div class="ritual" style="text-align:center"><div class="sigil"></div></div><p class="story" style="text-align:center">Sandiq ochilmoqda...</p>`);
     setTimeout(() => {
       const best = Math.max(...r.items.map(i => i.rarity));

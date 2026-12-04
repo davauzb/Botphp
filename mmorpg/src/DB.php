@@ -145,7 +145,13 @@ function db_migrations(): array
         );
         CREATE INDEX idx_world_pos ON world_pos(loc, at);
         ",
-        // 3 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
+        3 => "
+        CREATE TABLE quests(
+            player_id INTEGER, day TEXT, data TEXT,
+            PRIMARY KEY(player_id, day)
+        );
+        ",
+        // 4 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
     ];
 }
 

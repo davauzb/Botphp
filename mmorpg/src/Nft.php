@@ -118,6 +118,7 @@ function nft_upgrade(int $pid, int $nftId): array
         if ($ok) $plus++;
         elseif ($info['risk']) $plus--;
         q('UPDATE nfts SET plus=? WHERE id=?', [$plus, $nftId]);
+        quest_add($pid, 'upgrade', 1);
         q('INSERT INTO nft_log(nft_id,from_id,to_id,action,price,currency,at) VALUES(?,?,?,?,?,?,?)',
             [$nftId, $pid, $pid, $ok ? 'upgrade+' : 'upgrade-fail', $info['cost'], 'gold', time()]);
         return ['success' => $ok, 'plus' => $plus, 'item' => nft_public(nft_get($nftId))];

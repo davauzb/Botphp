@@ -29,6 +29,7 @@ function shop_buy(array $p, string $what, int $qty = 1): array
             $total = $price * $qty;
             if ($p[$cur] < $total) throw new GameError('Mablag\' yetarli emas.');
             q("UPDATE players SET $cur=$cur-?, chests=chests+? WHERE id=?", [$total, $qty, $pid]);
+            quest_add($pid, 'chest', $qty);
             $tier = max(1, min(5, (int)ceil($p['level'] / 10)));
             if ($id === 'royal') $tier = max($tier, 3);
             $items = [];

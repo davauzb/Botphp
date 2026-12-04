@@ -71,6 +71,15 @@ try {
         case 'act':
             $res = battle_act($p, (string)$d['action']);
             break;
+        case 'quests':
+            $res = quests_public($pid);
+            break;
+        case 'quest_claim':
+            $res = quest_claim($pid, (int)($d['i'] ?? -1));
+            break;
+        case 'quest_bonus':
+            $res = quest_bonus($pid);
+            break;
         case 'world_enter':
             $res = ['world' => world_enter($p, (string)($d['loc'] ?? ''))];
             break;

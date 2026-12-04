@@ -6,6 +6,7 @@
   const MEMO = { "Bo'ri": '🐺', 'Goblin': '👺', "Zaharli o'rgimchak": '🕷️', "O'rmon jodugari": '🧙‍♀️', 'Muz troll': '🧌', 'Yeti': '🦍', "Qor bo'risi": '🐺', 'Muz giganti': '🗿', 'Qum iloni': '🐍', 'Mumiyo': '🧟', 'Chayon': '🦂', 'Chayon qiroli': '🦂', 'Botqoq maxluqi': '👹', 'Zombi': '🧟‍♂️', 'Gidra boshi': '🐍', 'Uch boshli gidra': '🐉', 'Olov elementali': '🔥', 'Lava golem': '🌋', 'Yosh ajdar': '🐲', 'Qadimiy ajdar': '🐉', 'Soya ritsari': '🥷', "Bo'shliq ko'zi": '👁️', 'Yiqilgan farishta': '😈', 'Soyalar Hukmdori': '💀' };
   const ECOL = { olov: '#ff6a2a', suv: '#3fb6ff', shamol: '#b6f06a', soya: '#9d6bff' };
   const SKILL_NAME = { olov: '🔥 Olov shari', suv: '🌊 Muz to\'lqini', shamol: '⚡ Chaqmoq', soya: '🌑 Soya sakrashi' };
+  const snd = n => { try { window.Sfx && Sfx.play(n); } catch (e) {} };
   const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const canFilter = (() => { try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'brightness(2)'; return c.filter === 'brightness(2)'; } catch (e) { return false; } })();
 
@@ -81,7 +82,8 @@
       slow: 0, stun: 0, dead: false, alpha: 1, move: null, rage: false, bob: rnd() * 6, pic: loadPic(m.img),
     }));
     const boss = enemies.find(e => e.boss);
-    if (boss) { root.querySelector('#f-boss').classList.remove('hidden'); root.querySelector('#f-bname').textContent = '👑 ' + boss.name + ' · Lv ' + boss.lvl; }
+    try { window.Sfx && Sfx.music('battle'); } catch (e) {}
+    if (boss) { setTimeout(() => snd('roar'), 500); root.querySelector('#f-boss').classList.remove('hidden'); root.querySelector('#f-bname').textContent = '👑 ' + boss.name + ' · Lv ' + boss.lvl; }
     const proj = [], parts = [], floats = [], zones = [], slashes = [], bolts = [];
     let shake = 0, hitstop = 0, slowmo = 0, elapsed = 0, over = false, endT = 0, result = null, combo = 0, comboShowT = 0;
     const keys = { L: false, R: false, atk: false };
@@ -106,6 +108,7 @@
       e.hp -= dmg; e.flash = 0.12; combo++; comboShowT = 1.6;
       float(e.x + (rnd() - 0.5) * 20 * u, ey(e) - e.size * 0.5, (opts.extra ? '⚡' : '') + dmg + (crit ? '!' : ''), crit ? '#ffd84d' : opts.color || '#fff', crit);
       burst(e.x, ey(e), crit ? '#ffd84d' : col, crit ? 14 : 7);
+      snd(crit ? 'crit' : 'hit');
       if (crit) { shake = Math.max(shake, 7 * u); hitstop = 0.07; haptic('medium'); } else { shake = Math.max(shake, 3 * u); hitstop = Math.max(hitstop, 0.035); haptic('light'); }
       if (fx.lifesteal) { const h = Math.round(dmg * fx.lifesteal / 100); if (h > 0) { hero.hp = Math.min(hero.hpMax, hero.hp + h); float(hero.x, G - 90 * u, '+' + h, '#ff7a9a'); } }
       if (fx.burn) e.burn = { t: 3, dps: me.atk * fx.burn / 100, acc: 0 };
@@ -113,35 +116,36 @@
       if (stunCh && !e.dead && rnd() * 100 < stunCh && e.st !== 'dying') { e.stun = e.boss ? 0.6 : 1.1; e.st = 'stun'; e.move = null; float(e.x, ey(e) - e.size * 0.8, '💫 Karaxt', '#ffe27a'); zones.splice(0, zones.length, ...zones.filter(z => z.owner !== e)); }
       if (opts.kb) e.kb = opts.kb * (e.boss ? 0.25 : 1);
       if (fx.execute && !e.boss && e.hp > 0 && e.hp < e.hp_max * 0.2 && rnd() * 100 < fx.execute) { e.hp = 0; float(e.x, ey(e) - e.size, '☠️ QATL!', '#ff3b4e', true); }
-      if (e.boss && !e.rage && e.hp < e.hp_max * 0.4) { e.rage = true; msg('😡 ' + e.name + ' g\'azablandi!', '#ff5b6b'); shake = 12 * u; }
+      if (e.boss && !e.rage && e.hp < e.hp_max * 0.4) { e.rage = true; snd('roar'); msg('😡 ' + e.name + ' g\'azablandi!', '#ff5b6b'); shake = 12 * u; }
       if (e.hp <= 0) kill(e);
     }
     function kill(e) {
+      snd('mdie');
       e.hp = 0; e.dead = true; e.st = 'dying'; e.t = 0.7; e.move = null;
       burst(e.x, ey(e), '#fff', 22, 240); burst(e.x, ey(e), col, 16, 200);
       shake = Math.max(shake, (e.boss ? 16 : 6) * u); hitstop = e.boss ? 0.25 : 0.08; haptic(e.boss ? 'heavy' : 'medium');
       for (let i = zones.length - 1; i >= 0; i--) if (zones[i].owner === e) zones.splice(i, 1);
-      if (!alive().length) { slowmo = 1.2; msg(boss ? '👑 BOSS YENGILDI!' : '🏆 G\'ALABA!', '#ffd84d'); endT = 1.6; result = 'win'; }
+      if (!alive().length) { setTimeout(() => snd('win'), 300); slowmo = 1.2; msg(boss ? '👑 BOSS YENGILDI!' : '🏆 G\'ALABA!', '#ffd84d'); endT = 1.6; result = 'win'; }
     }
 
     // ---------- maxluq zarbasi ----------
     function hurtHero(e, mult, src) {
       if (over || result) return;
       if (hero.inv > 0) {
-        if (hero.st === 'dash' && !hero.perfectUsed) { hero.perfectUsed = true; slowmo = 0.7; hero.critNext = true; msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); burst(hero.x, G - 50 * u, '#7cf2ff', 18); }
+        if (hero.st === 'dash' && !hero.perfectUsed) { hero.perfectUsed = true; slowmo = 0.7; hero.critNext = true; snd('perfect'); msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); burst(hero.x, G - 50 * u, '#7cf2ff', 18); }
         return;
       }
       const dodgeCh = Math.min(40, (fx.dodge || 0));
-      if (dodgeCh && rnd() * 100 < dodgeCh) { float(hero.x, G - 100 * u, '💨 Chetlandi', '#b6f0ff'); return; }
+      if (dodgeCh && rnd() * 100 < dodgeCh) { snd('dodge'); float(hero.x, G - 100 * u, '💨 Chetlandi', '#b6f0ff'); return; }
       const r = calcDmg(e, me, mult, 0, false, false);
-      hero.hp -= r.dmg; hero.hurt = 0.25; hero.inv = 0.35;
+      hero.hp -= r.dmg; hero.hurt = 0.25; hero.inv = 0.35; snd('hurt');
       float(hero.x, G - 100 * u, '-' + r.dmg, '#ff5b6b', r.crit);
       burst(hero.x, G - 50 * u, '#ff3b4e', 10);
       shake = Math.max(shake, (r.crit ? 10 : 6) * u); haptic('error');
       if (fx.reflect && e && !e.dead) { const rf = Math.round(r.dmg * fx.reflect / 100); if (rf > 0) { e.hp -= rf; float(e.x, ey(e) - e.size * 0.6, '🪞' + rf, '#c9c3ff'); if (e.hp <= 0) kill(e); } }
       if (hero.hp <= 0) {
         if (fx.revive && !hero.revived) { hero.revived = true; hero.hp = Math.round(hero.hpMax * Math.min(100, fx.revive) / 100); hero.inv = 1.5; msg('🔥🕊 Qayta tirildingiz!', '#ffb44d'); burst(hero.x, G - 50 * u, '#ffb44d', 30, 260); }
-        else { hero.hp = 0; hero.st = 'dead'; msg('💀 Mag\'lubiyat', '#ff5b6b'); result = 'lose'; endT = 1.4; slowmo = 1; }
+        else { hero.hp = 0; hero.st = 'dead'; msg('💀 Mag\'lubiyat', '#ff5b6b'); result = 'lose'; snd('lose'); endT = 1.4; slowmo = 1; }
       }
     }
 
@@ -152,6 +156,7 @@
       if (hero.st === 'dash') return;
       hero.combo = hero.comboT > 0 ? (hero.combo % 3) + 1 : 1;
       hero.st = 'atk'; hero.t = 0; hero.queued = false; hero.hitSet = new Set();
+      snd(hero.combo === 3 ? 'swing3' : 'swing');
       hero.atkLen = hero.combo === 3 ? 0.42 : 0.3;
       // eng yaqin dushmanga burilish
       const near = alive().sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0];
@@ -160,10 +165,10 @@
     function doDash() {
       if (over || result || hero.dashCd > 0 || hero.st === 'dead') return;
       const dir = keys.L ? -1 : keys.R ? 1 : -hero.face; // yo'nalish bosilmasa — orqaga sakrash
-      hero.st = 'dash'; hero.t = 0; hero.dashDir = dir; hero.inv = 0.38; hero.dashCd = 0.75; hero.perfectUsed = false;
+      snd('dodge'); hero.st = 'dash'; hero.t = 0; hero.dashDir = dir; hero.inv = 0.38; hero.dashCd = 0.75; hero.perfectUsed = false;
       // aynan zarba oynasida bosilgan bo'lsa — mukammal
       if (alive().some(e => e.st === 'strike' || (e.st === 'windup' && e.t < 0.12) || (e.move === 'slam' && e.st === 'windup' && e.t < 0.2)) || proj.some(p => p.enemy && Math.abs(p.x - hero.x) < 70 * u)) {
-        hero.perfectUsed = true; slowmo = 0.7; hero.critNext = true; msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); burst(hero.x, G - 50 * u, '#7cf2ff', 18);
+        hero.perfectUsed = true; slowmo = 0.7; hero.critNext = true; snd('perfect'); msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); burst(hero.x, G - 50 * u, '#7cf2ff', 18);
       }
     }
     function doSkill() {
@@ -171,7 +176,7 @@
       if (hero.mana < me.skill.mana) { float(hero.x, G - 110 * u, 'Mana yetmaydi', '#6aa8ff'); return; }
       hero.mana -= me.skill.mana; hero.skillCd = 3.2;
       const mult = me.skill.mult * (1 + (fx.skill || 0) / 100);
-      msg(SKILL_NAME[el] + ': ' + me.skill.name, col); haptic('heavy');
+      msg(SKILL_NAME[el] + ': ' + me.skill.name, col); haptic('heavy'); snd({ olov: 'fire', suv: 'ice', shamol: 'zap', soya: 'shadow' }[el]);
       const near = alive().sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0];
       if (near) hero.face = near.x >= hero.x ? 1 : -1;
       if (el === 'olov') {
@@ -192,7 +197,7 @@
     }
     function doPotion() {
       if (over || result || hero.pot - hero.potUsed <= 0 || hero.potCd > 0 || hero.hp >= hero.hpMax) return;
-      hero.potUsed++; hero.potCd = 1.5;
+      hero.potUsed++; hero.potCd = 1.5; snd('potion');
       const h = Math.round(hero.hpMax * 0.4); hero.hp = Math.min(hero.hpMax, hero.hp + h);
       float(hero.x, G - 110 * u, '🧪 +' + h, '#7cff9b', true); burst(hero.x, G - 50 * u, '#7cff9b', 16);
     }
@@ -281,14 +286,14 @@
           if (ad < 260 * u) opts.push('slam');
           if (ad > 110 * u) opts.push('shot', 'shot');
           if (opts.length) {
-            e.move = opts[Math.floor(rnd() * opts.length)]; e.st = 'windup';
+            e.move = opts[Math.floor(rnd() * opts.length)]; e.st = 'windup'; snd('warn');
             e.t = (e.move === 'slam' ? 1.0 : e.move === 'shot' ? 0.65 : 0.7) * rage; e.tw = e.t;
             if (e.move === 'slam') zones.push({ x: hero.x, r: 85 * u, t: e.t, tw: e.t, owner: e });
             return;
           }
         }
         if (ad > range * 0.85) { e.st = 'walk'; e.x += Math.sign(dist) * Math.min(115, 45 + (e.spd || 10) * 1.1) * u * dt * sm * (e.boss ? 0.8 : 1); }
-        else if (e.cd <= 0) { e.move = e.boss ? 'swipe' : 'bite'; e.st = 'windup'; e.t = (e.boss ? 0.7 : 0.55 + rnd() * 0.15) * rage; e.tw = e.t; }
+        else if (e.cd <= 0) { snd('warn'); e.move = e.boss ? 'swipe' : 'bite'; e.st = 'windup'; e.t = (e.boss ? 0.7 : 0.55 + rnd() * 0.15) * rage; e.tw = e.t; }
         else e.st = 'idle';
         // bir-biriga yopishmaslik
         alive().forEach(o => { if (o !== e) { const dd = e.x - o.x; if (Math.abs(dd) < 38 * u) e.x += Math.sign(dd || rnd() - 0.5) * 40 * u * dt; } });
@@ -297,7 +302,7 @@
           e.st = 'strike'; e.t = 0.14;
           if (e.move === 'shot') { proj.push({ x: e.x + e.face * e.size * 0.4, y: G - 50 * u, vx: e.face * 300 * u, vy: 0, r: 14 * u, life: 2.2, color: '#ff4d6d', enemy: e }); }
           else if (e.move === 'slam') {
-            const z = zones.find(z => z.owner === e); shake = 14 * u; burst(z ? z.x : e.x, G, '#ff6b4d', 26, 260);
+            const z = zones.find(z => z.owner === e); shake = 14 * u; snd('slam'); burst(z ? z.x : e.x, G, '#ff6b4d', 26, 260);
             if (z && Math.abs(hero.x - z.x) < z.r) hurtHero(e, 1.35);
             for (let i = zones.length - 1; i >= 0; i--) if (zones[i].owner === e) zones.splice(i, 1);
           } else {

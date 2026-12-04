@@ -312,6 +312,9 @@ function battle_win(array $p, array $b): array
     q('UPDATE players SET hp=?, hp_at=?, gold=gold+?, gems=gems+?, potions=potions+?, kills=kills+?, boss_kills=boss_kills+?, night_kills=night_kills+? WHERE id=?',
         [max(1, $b['me']['hp']), time(), $gold, $gems, $potion, count($mons), $isBoss ? 1 : 0, $b['night'] ? count($mons) : 0, $pid]);
     $lv = player_add_xp($pid, $xp);
+    quest_add($pid, 'kill', count($mons));
+    quest_add($pid, 'boss', $isBoss ? 1 : 0);
+    quest_add($pid, 'gold', $gold);
     // NFT tushishi: har bir maxluqdan alohida imkoniyat, boss — kafolatlangan
     $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
@@ -386,6 +389,8 @@ function arena_fight(array $p): array
         [$delta, $gold, $win ? 1 : 0, $win ? 0 : 1, $pid]);
     if ($opp) q('UPDATE players SET rating=MAX(0,rating-?) WHERE id=?', [(int)round($delta / 2), $opp['id']]);
     player_add_xp($pid, $win ? 20 + $p['level'] * 3 : 5);
+    if ($win) quest_add($pid, 'arena', 1);
+    quest_add($pid, 'gold', $gold);
     $unlock = ability_check_unlock($pid);
     return ['win' => $win, 'delta' => $delta, 'gold' => $gold, 'log' => array_slice($log, -40),
         'opp' => ['name' => $en['name'], 'level' => (int)($opp['level'] ?? $p['level']), 'avatar' => img_url('hero', $opp['element'] ?? 'soya', 0)],

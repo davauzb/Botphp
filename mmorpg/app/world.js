@@ -13,6 +13,7 @@
     vulqon: { ground: ['#2a1612', '#33201a', '#1e0f0c'], deco: ['rock', 'lava', 'spike', 'rock', 'lava'], tint: 'rgba(255,60,20,.10)', fx: 'ember' },
     soyalar: { ground: ['#1a1230', '#22183c', '#120c22'], deco: ['crystal', 'pillar', 'spike', 'crystal', 'rock'], tint: 'rgba(120,60,220,.14)', fx: 'void' },
   };
+  const snd = n => { try { window.Sfx && Sfx.play(n); } catch (e) {} };
   const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   function seeded(s) { s = s % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,6 +53,8 @@
           <div class="w-loot" id="w-loot"></div>
           <div class="w-joy hidden" id="w-joy"><i></i></div>
           <div class="w-wave hidden" id="w-wave"></div>
+          <div class="w-boss hidden" id="w-boss"><b id="w-bname"></b><div class="f-bar boss"><i id="w-bhp"></i></div></div>
+          <div class="w-banner" id="w-banner"></div>
         </div>
         <div class="f-ctl w-ctl">
           <div class="w-hint">👈 Chap tomonda barmoq bilan yuring</div>
@@ -59,6 +62,7 @@
             <button data-k="pot" class="sm">🧪<b id="w-pot"></b></button>
             <button data-k="dash" class="sm">💨<i class="cd" id="wcd-dash"></i></button>
             <button data-k="skill" class="md" style="--c:${col}">✨<small>${me.skill.mana}</small><i class="cd" id="wcd-skill"></i></button>
+            <button data-k="ult" class="sm ult" id="w-ult">💥<i class="fill" id="w-ultf"></i></button>
             <button data-k="atk" class="lg">⚔️</button>
           </div>
         </div>
@@ -119,15 +123,26 @@
     let mons = [];
     function loadMons(list) {
       mons = list.map(m => ({ ...m, hx: m.x, hy: m.y, st: 'idle', t: rnd() * 2, cd: 1, flash: 0, kbx: 0, kby: 0, burn: null, slow: 0, stun: 0, dead: false, alpha: 1,
-        aggro: false, wx: m.x, wy: m.y, face: -1, size: m.elite ? 120 : 88, pic: pic(m.img), bob: rnd() * 6, pending: false }));
+        aggro: false, wx: m.x, wy: m.y, face: -1, size: m.boss ? 175 : m.elite ? 120 : 88, pic: pic(m.img), bob: rnd() * 6, pending: false }));
     }
     loadMons(S.mons);
+    function waveIntro() {
+      const b = mons.find(m => m.boss);
+      try { window.Sfx && Sfx.music(S.loc); } catch (e) {}
+      if (b) { banner('👑 BOSS TO\'LQINI', b.name + ' uyg\'ondi!'); snd('roar'); root.querySelector('#w-boss').classList.remove('hidden'); root.querySelector('#w-bname').textContent = '👑 ' + b.name + ' · Lv ' + b.lvl; }
+      else { banner('🌊 ' + wave + '-TO\'LQIN', mons.length + ' ta maxluq'); snd('wave'); root.querySelector('#w-boss').classList.add('hidden'); }
+    }
+    setTimeout(waveIntro, 400);
     let others = new Map();
     let kills = S.kills || 0, wave = S.wave || 1, online = 1;
     const proj = [], parts = [], floats = [], zones = [], slashes = [], bolts = [];
     let shake = 0, hitstop = 0, slowmo = 0, elapsed = 0, over = false, combo = 0, comboT = 0, waveDone = false;
     const keys = {}, joy = { on: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
     let atkHeld = false, myEmote = null, emoteT = 0;
+    let ult = 0, streak = 0, streakT = 0;
+    const loots = [];
+    const ultAdd = v => { const was = ult >= 100; ult = Math.min(100, ult + v); if (!was && ult >= 100) { snd('gem'); float(hero.x, hero.y - 120, '💥 ULTIMATE TAYYOR!', '#ffcf5a', true); } };
+    function banner(t, sub) { const b = root.querySelector('#w-banner'); b.innerHTML = `<b>${t}</b>${sub ? '<small>' + sub + '</small>' : ''}`; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
     // ---------- yordamchilar ----------
     const float = (x, y, text, color, big) => floats.push({ x, y, text, color, big, t: 0, vy: -55 });
@@ -154,6 +169,7 @@
       m.hp -= dmg; m.flash = 0.12; m.aggro = true; combo++; comboT = 1.6;
       float(m.x + (rnd() - 0.5) * 20, m.y - m.size * 0.9, (o.extra ? '⚡' : '') + dmg + (crit ? '!' : ''), crit ? '#ffd84d' : o.color || '#fff', crit);
       burst(m.x, m.y - 30, crit ? '#ffd84d' : col, crit ? 14 : 7);
+      snd(crit ? 'crit' : 'hit'); ultAdd(o.ult === false ? 0 : crit ? 6 : 4);
       if (crit) { shake = Math.max(shake, 7); hitstop = 0.06; haptic('medium'); } else { shake = Math.max(shake, 3); hitstop = Math.max(hitstop, 0.03); haptic('light'); }
       if (fx.lifesteal) { const h = Math.round(dmg * fx.lifesteal / 100); if (h > 0) { hero.hp = Math.min(hero.hpMax, hero.hp + h); float(hero.x, hero.y - 80, '+' + h, '#ff7a9a'); } }
       if (fx.burn) m.burn = { t: 3, dps: me.atk * fx.burn / 100, acc: 0 };
@@ -164,6 +180,11 @@
     }
     async function kill(m) {
       m.hp = 0; m.dead = true; m.st = 'dying'; m.t = 0.7; kills++;
+      snd(m.boss ? 'roar' : 'mdie'); ultAdd(m.boss ? 40 : m.elite ? 20 : 12);
+      streak = streakT > 0 ? streak + 1 : 1; streakT = 2.6;
+      if (streak >= 2) { const t = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'QUAD KILL', 'RAMPAGE!'][Math.min(5, streak)] || 'RAMPAGE!'; banner('🔥 ' + t, 'x' + streak); snd('gem'); }
+      for (let i = 0; i < (m.boss ? 18 : m.elite ? 9 : 5); i++) loots.push({ x: m.x + (rnd() - 0.5) * 40, y: m.y + (rnd() - 0.5) * 20, z: 10, vx: (rnd() - 0.5) * 220, vy: (rnd() - 0.5) * 140, vz: 160 + rnd() * 140, t: 0, kind: 'coin' });
+      if (m.boss) { root.querySelector('#w-boss').classList.add('hidden'); banner('👑 BOSS YENGILDI!', m.name); slowmo = 1.2; }
       for (let i = zones.length - 1; i >= 0; i--) if (zones[i].owner === m) zones.splice(i, 1);
       burst(m.x, m.y - 30, '#fff', 20, 220); burst(m.x, m.y - 30, col, 14, 180);
       shake = Math.max(shake, m.elite ? 12 : 5); hitstop = m.elite ? 0.15 : 0.06; haptic(m.elite ? 'heavy' : 'medium');
@@ -172,20 +193,20 @@
         float(m.x, m.y - m.size - 10, `+${r.xp} XP · +${r.gold} 🪙`, '#7cff9b');
         if (r.gems) loot(`💎 +${r.gems} kristall`);
         if (r.potion) { potions++; loot('🧪 +1 ichimlik'); }
-        (r.drops || []).forEach(d => { loot(`<span style="color:${d.color}">💠 ${esc(d.rarity_name)}</span> ${esc(d.name)}`); if (d.rarity >= 3) { msg('💠 ' + d.rarity_name.toUpperCase() + ' NFT!', d.color); haptic('success'); } });
-        if (r.levelup) { msg('⭐ Yangi daraja: ' + r.levelup, '#ffd84d'); haptic('success'); }
+        (r.drops || []).forEach(d => { loots.push({ x: m.x, y: m.y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, kind: 'nft', color: d.color, r: d.rarity }); if (d.rarity >= 3) snd('legend'); loot(`<span style="color:${d.color}">💠 ${esc(d.rarity_name)}</span> ${esc(d.name)}`); if (d.rarity >= 3) { msg('💠 ' + d.rarity_name.toUpperCase() + ' NFT!', d.color); haptic('success'); } });
+        if (r.levelup) { banner('⭐ YANGI DARAJA', 'Lv ' + r.levelup); snd('levelup'); burst(hero.x, hero.y - 40, '#ffd84d', 40, 260); haptic('success'); }
         if (r.unlock) msg('🌌 Qobiliyat ' + r.unlock.stage + '-bosqich ochildi!', '#c79bff');
         if (!r.left) waveClear();
       } catch (e) { if (!alive().length) waveClear(); }
     }
     function waveClear() {
       if (waveDone) return; waveDone = true;
-      msg('🏆 To\'lqin tozalandi!', '#ffd84d');
+      msg('🏆 To\'lqin tozalandi!', '#ffd84d'); snd('win');
       const box = root.querySelector('#w-wave');
       box.innerHTML = `<b>🏆 ${wave}-to'lqin tozalandi!</b><small>⚔️ Jami: ${kills} ta maxluq</small><div class="row"><button class="btn main" id="w-next">🌊 Keyingi to'lqin · 1 ⚡</button><button class="btn" id="w-out">🚪 Chiqish</button></div>`;
       box.classList.remove('hidden');
       box.querySelector('#w-next').onclick = async () => {
-        try { const r = await api('world_wave', {}); S = r.world; wave = S.wave; loadMons(S.mons); waveDone = false; box.classList.add('hidden'); msg('🌊 ' + wave + '-to\'lqin!', '#7cc0ff'); }
+        try { const r = await api('world_wave', {}); S = r.world; wave = S.wave; loadMons(S.mons); waveDone = false; box.classList.add('hidden'); waveIntro(); }
         catch (e) {}
       };
       box.querySelector('#w-out').onclick = () => end('left');
@@ -194,16 +215,16 @@
     // ---------- o'yinchiga zarba ----------
     function hurt(m, mult) {
       if (over) return;
-      if (hero.inv > 0) { if (hero.st === 'dash' && !hero.perfect) { hero.perfect = true; slowmo = 0.6; hero.critNext = true; msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); } return; }
-      if (fx.dodge && rnd() * 100 < Math.min(40, fx.dodge)) { float(hero.x, hero.y - 90, '💨', '#b6f0ff'); return; }
+      if (hero.inv > 0) { if (hero.st === 'dash' && !hero.perfect) { hero.perfect = true; slowmo = 0.6; hero.critNext = true; snd('perfect'); msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); } return; }
+      if (fx.dodge && rnd() * 100 < Math.min(40, fx.dodge)) { snd('dodge'); float(hero.x, hero.y - 90, '💨', '#b6f0ff'); return; }
       const r = calcDmg(m, me, mult, 0, false, false);
-      hero.hp -= r.dmg; hero.hurt = 0.25; hero.inv = 0.4;
+      hero.hp -= r.dmg; hero.hurt = 0.25; hero.inv = 0.4; snd('hurt'); streak = 0;
       float(hero.x, hero.y - 90, '-' + r.dmg, '#ff5b6b', r.crit); burst(hero.x, hero.y - 30, '#ff3b4e', 9);
       shake = Math.max(shake, r.crit ? 9 : 5); haptic('error');
       if (fx.reflect && !m.dead) { const rf = Math.round(r.dmg * fx.reflect / 100); if (rf > 0) { m.hp -= rf; float(m.x, m.y - m.size * 0.7, '🪞' + rf, '#c9c3ff'); if (m.hp <= 0) kill(m); } }
       if (hero.hp <= 0) {
         if (fx.revive && !hero.revived) { hero.revived = true; hero.hp = Math.round(hero.hpMax * Math.min(100, fx.revive) / 100); hero.inv = 1.5; msg('🔥🕊 Qayta tirildingiz!', '#ffb44d'); burst(hero.x, hero.y - 30, '#ffb44d', 30, 240); }
-        else { hero.hp = 0; hero.st = 'dead'; msg('💀 Halok bo\'ldingiz', '#ff5b6b'); slowmo = 1; setTimeout(() => end('dead'), 1500); over = 'dying'; }
+        else { hero.hp = 0; hero.st = 'dead'; msg('💀 Halok bo\'ldingiz', '#ff5b6b'); snd('lose'); slowmo = 1; setTimeout(() => end('dead'), 1500); over = 'dying'; }
       }
     }
 
@@ -216,6 +237,7 @@
       if (over || hero.st === 'dead' || hero.st === 'dash') return;
       if (hero.st === 'atk') { if (hero.t > 0.12) hero.queued = true; return; }
       hero.combo = hero.comboT > 0 ? (hero.combo % 3) + 1 : 1;
+      snd(hero.combo === 3 ? 'swing3' : 'swing');
       hero.st = 'atk'; hero.t = 0; hero.done = false; hero.queued = false; hero.len = hero.combo === 3 ? 0.42 : 0.3;
       const n = nearest(190);
       if (n) { const a = Math.atan2(n.y - hero.y, n.x - hero.x); hero.dirx = Math.cos(a); hero.diry = Math.sin(a); hero.face = hero.dirx >= 0 ? 1 : -1; }
@@ -223,15 +245,15 @@
     function dash() {
       if (over || hero.dashCd > 0 || hero.st === 'dead') return;
       const d = moveDir() || { x: -hero.dirx, y: -hero.diry };
-      hero.st = 'dash'; hero.t = 0; hero.ddx = d.x; hero.ddy = d.y; hero.inv = 0.38; hero.dashCd = 0.75; hero.perfect = false;
-      if (alive().some(m => (m.st === 'windup' && m.t < 0.14 && dist(m, hero) < 160))) { hero.perfect = true; slowmo = 0.6; hero.critNext = true; msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); }
+      snd('dodge'); hero.st = 'dash'; hero.t = 0; hero.ddx = d.x; hero.ddy = d.y; hero.inv = 0.38; hero.dashCd = 0.75; hero.perfect = false;
+      if (alive().some(m => (m.st === 'windup' && m.t < 0.14 && dist(m, hero) < 160))) { hero.perfect = true; slowmo = 0.6; hero.critNext = true; snd('perfect'); msg('✨ MUKAMMAL!', '#7cf2ff'); haptic('success'); }
     }
     function skill() {
       if (over || hero.st === 'dead' || hero.skillCd > 0) return;
       if (hero.mana < me.skill.mana) { float(hero.x, hero.y - 100, 'Mana yetmaydi', '#6aa8ff'); return; }
       hero.mana -= me.skill.mana; hero.skillCd = 3.2;
       const mult = me.skill.mult * (1 + (fx.skill || 0) / 100);
-      msg(SKILL_NAME[el], col); haptic('heavy');
+      msg(SKILL_NAME[el], col); haptic('heavy'); snd({ olov: 'fire', suv: 'ice', shamol: 'zap', soya: 'shadow' }[el]);
       const n = nearest(420);
       if (el === 'olov') {
         const a = n ? Math.atan2(n.y - hero.y, n.x - hero.x) : Math.atan2(hero.diry, hero.dirx);
@@ -250,16 +272,31 @@
         burst(hero.x, hero.y - 30, col, 20);
       }
     }
+    function ultimate() {
+      if (over || hero.st === 'dead' || ult < 100) return;
+      ult = 0; snd('ult'); haptic('heavy'); slowmo = 0.5; shake = 18; hero.inv = 0.8;
+      banner('💥 ULTIMATE', { olov: 'Olov bo\'roni', suv: 'Mutlaq nol', shamol: 'Osmon g\'azabi', soya: 'Soyalar yutadi' }[el]);
+      slashes.push({ type: 'nova', x: hero.x, y: hero.y, t: 0, len: 0.7, ult: true });
+      const mult = me.skill.mult * 2.2 * (1 + (fx.skill || 0) / 100);
+      alive().filter(m => dist(m, hero) < 300).forEach((m, i) => setTimeout(() => {
+        if (m.dead) return;
+        if (el === 'shamol') bolts.push({ x: m.x, y: m.y, t: 0 });
+        if (el === 'suv') m.slow = 4;
+        if (el === 'olov') m.burn = { t: 4, dps: me.atk * 0.25, acc: 0 };
+        hit(m, mult, 0.5, { color: col, kb: 340, ult: false });
+      }, 80 + i * 60));
+      burst(hero.x, hero.y - 30, col, 60, 380);
+    }
     async function potion() {
       if (over || potions <= 0 || hero.potCd > 0 || hero.hp >= hero.hpMax) return;
-      hero.potCd = 1.5; potions--;
+      hero.potCd = 1.5; potions--; snd('potion');
       const h = Math.round(hero.hpMax * 0.4); hero.hp = Math.min(hero.hpMax, hero.hp + h);
       float(hero.x, hero.y - 100, '🧪 +' + h, '#7cff9b', true); burst(hero.x, hero.y - 30, '#7cff9b', 14);
       try { await api('world_potion', {}, true); } catch (e) {}
     }
 
     // ---------- kiritish ----------
-    const act = { atk: attack, dash, skill, pot: potion };
+    const act = { atk: attack, dash, skill, pot: potion, ult: ultimate };
     root.querySelectorAll('.f-act button').forEach(b => {
       const k = b.dataset.k;
       const down = e => { e.preventDefault(); b.classList.add('on'); if (k === 'atk') atkHeld = true; act[k](); };
@@ -284,7 +321,7 @@
     const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.dx = joy.dy = 0; joyEl.classList.add('hidden'); };
     stage.addEventListener('pointerup', joyEnd); stage.addEventListener('pointercancel', joyEnd);
     const KM = { a: 'L', arrowleft: 'L', d: 'R', arrowright: 'R', w: 'U', arrowup: 'U', s: 'D', arrowdown: 'D' };
-    const kd = e => { const k = e.key.toLowerCase(); if (KM[k]) { keys[KM[k]] = true; e.preventDefault(); } else if (k === 'j') { atkHeld = true; attack(); } else if (k === 'k') skill(); else if (k === 'l' || k === ' ') { e.preventDefault(); dash(); } else if (k === 'h') potion(); };
+    const kd = e => { const k = e.key.toLowerCase(); if (KM[k]) { keys[KM[k]] = true; e.preventDefault(); } else if (k === 'j') { atkHeld = true; attack(); } else if (k === 'k') skill(); else if (k === 'l' || k === ' ') { e.preventDefault(); dash(); } else if (k === 'h') potion(); else if (k === 'u') ultimate(); };
     const ku = e => { const k = e.key.toLowerCase(); if (KM[k]) keys[KM[k]] = false; else if (k === 'j') atkHeld = false; };
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
     root.querySelector('#w-exit').onclick = () => end('left');
@@ -335,14 +372,14 @@
       m.t -= dt * sm; m.cd -= dt * sm;
       if (m.st === 'stun') { m.stun -= dt; if (m.stun <= 0) { m.st = 'idle'; m.cd = 0.4; } return; }
       if (hero.st === 'dead' || over) { m.st = 'idle'; return; }
-      if (!m.aggro && dh < (m.elite ? 300 : 250)) { m.aggro = true; float(m.x, m.y - m.size, '❗', '#ff5b6b'); }
+      if (!m.aggro && dh < (m.boss ? 420 : m.elite ? 300 : 250)) { m.aggro = true; float(m.x, m.y - m.size, '❗', '#ff5b6b'); if (m.boss) snd('roar'); }
       if (m.aggro && Math.hypot(m.x - m.hx, m.y - m.hy) > 700) m.aggro = false;
       const range = (m.elite ? 70 : 56) + m.size * 0.15;
       if (m.st === 'windup') {
         if (m.t <= 0) {
           m.st = 'strike'; m.t = 0.15;
           const z = zones.find(z => z.owner === m);
-          if (z) { burst(z.x, z.y, '#ff6b4d', 18, 220); shake = Math.max(shake, 8); if (Math.hypot(hero.x - z.x, hero.y - z.y) < z.r) hurt(m, m.elite ? 1.3 : 1.05); zones.splice(zones.indexOf(z), 1); }
+          zones.filter(z => z.owner === m && !z.fan && z.t <= 0.05).forEach(z => { burst(z.x, z.y, '#ff6b4d', 18, 220); shake = Math.max(shake, m.boss ? 14 : 8); snd(m.boss || m.elite ? 'slam' : 'hit'); if (Math.hypot(hero.x - z.x, hero.y - z.y) < z.r) hurt(m, m.boss ? 1.4 : m.elite ? 1.3 : 1.05); zones.splice(zones.indexOf(z), 1); });
         }
         return;
       }
@@ -351,9 +388,10 @@
       if (m.aggro) {
         tx = hero.x; ty = hero.y;
         if (dh < range + 30 && m.cd <= 0) {
-          m.st = 'windup'; m.t = m.elite ? 0.85 : 0.6; m.tw = m.t;
-          const r = m.elite ? 120 : 62;
-          zones.push({ x: m.elite ? hero.x : m.x + (hero.x - m.x) * 0.6, y: m.elite ? hero.y : m.y + (hero.y - m.y) * 0.6, r, t: m.t, tw: m.t, owner: m });
+          m.st = 'windup'; m.t = m.boss ? 1.05 : m.elite ? 0.85 : 0.6; m.tw = m.t; snd('warn');
+          const r = m.boss ? 150 : m.elite ? 120 : 62;
+          zones.push({ x: (m.elite || m.boss) ? hero.x : m.x + (hero.x - m.x) * 0.6, y: (m.elite || m.boss) ? hero.y : m.y + (hero.y - m.y) * 0.6, r, t: m.t, tw: m.t, owner: m });
+          if (m.boss && (m.atkN = (m.atkN || 0) + 1) % 3 === 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + rnd(); zones.push({ x: hero.x + Math.cos(a) * 170, y: hero.y + Math.sin(a) * 120, r: 90, t: m.t + 0.3, tw: m.t + 0.3, owner: m, fan: true }); }
           return;
         }
         if (dh < range * 0.8) sp = 0;
@@ -382,7 +420,18 @@
       slashes.forEach(s => s.t += dt); for (let i = slashes.length - 1; i >= 0; i--) if (slashes[i].t > slashes[i].len) slashes.splice(i, 1);
       bolts.forEach(b => b.t += dt); for (let i = bolts.length - 1; i >= 0; i--) if (bolts[i].t > 0.3) bolts.splice(i, 1);
       zones.forEach(z => z.t -= dt);
+      for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; if (z.fan && z.t <= 0) { zones.splice(i, 1); if (z.owner.dead) continue; burst(z.x, z.y, '#ff6b4d', 14, 200); shake = Math.max(shake, 8); snd('slam'); if (Math.hypot(hero.x - z.x, hero.y - z.y) < z.r) hurt(z.owner, 1.0); } }
       shake = Math.max(0, shake - dt * 40); comboT -= dt; if (comboT <= 0) combo = 0;
+      streakT -= dt;
+      for (let i = loots.length - 1; i >= 0; i--) {
+        const l = loots[i]; l.t += dt;
+        if (l.t < 0.45 && l.kind === 'coin') { l.x += l.vx * dt; l.y += l.vy * dt; l.z += l.vz * dt; l.vz -= 600 * dt; if (l.z < 0) { l.z = 0; l.vz *= -0.4; } l.vx *= 0.92; l.vy *= 0.92; }
+        else if (l.t > (l.kind === 'nft' ? 0.9 : 0.45)) {
+          const dx = hero.x - l.x, dy = hero.y - l.y, d = Math.hypot(dx, dy), sp = 420 + l.t * 500;
+          if (d < 22) { loots.splice(i, 1); snd(l.kind === 'nft' ? 'gem' : 'coin'); continue; }
+          l.x += dx / d * sp * dt; l.y += dy / d * sp * dt; l.z = Math.max(l.z, 18);
+        }
+      }
       others.forEach(o => { o.x += (o.tx - o.x) * Math.min(1, dt * 5); o.y += (o.ty - o.y) * Math.min(1, dt * 5); if (Math.abs(o.tx - o.x) > 2) o.run = (o.run || 0) + dt * 12; });
     }
 
@@ -496,7 +545,7 @@
         ctx.fillStyle = `rgba(255,50,60,${0.12 + k * 0.22})`; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,90,100,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r * k, z.r * 0.6 * k, 0, 0, Math.PI * 2); ctx.stroke();
       });
-      slashes.filter(s => s.type === 'nova').forEach(s => { const k = s.t / s.len; ctx.strokeStyle = `rgba(170,230,255,${1 - k})`; ctx.lineWidth = 10 * (1 - k) + 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, 170 * k, 100 * k, 0, 0, Math.PI * 2); ctx.stroke(); });
+      slashes.filter(s => s.type === 'nova').forEach(s => { const k = s.t / s.len, R0 = s.ult ? 320 : 170; ctx.strokeStyle = s.ult ? col : `rgba(170,230,255,${1 - k})`; ctx.globalAlpha = 1 - k; ctx.lineWidth = (s.ult ? 22 : 10) * (1 - k) + 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, R0 * k, R0 * 0.6 * k, 0, 0, Math.PI * 2); ctx.stroke(); if (s.ult) { ctx.fillStyle = col; ctx.globalAlpha = (1 - k) * 0.25; ctx.beginPath(); ctx.ellipse(s.x, s.y, R0 * k, R0 * 0.6 * k, 0, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; });
       // chuqurlik bo'yicha saralash
       const list = [];
       const viewL = camX - W / Z / 2 - 150, viewR = camX + W / Z / 2 + 150, viewT = camY - H / Z / 2 - 150, viewB = camY + H / Z / 2 + 200;
@@ -522,6 +571,18 @@
       proj.forEach(p => { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); g.addColorStop(0, '#fff'); g.addColorStop(0.35, p.color); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2, 0, Math.PI * 2); ctx.fill(); });
       bolts.forEach(b => { ctx.strokeStyle = `rgba(235,255,160,${1 - b.t / 0.3})`; ctx.lineWidth = 5; ctx.beginPath(); let x = b.x, y = b.y - 400; ctx.moveTo(x, y); while (y < b.y - 20) { y += 30; x = b.x + (rnd() - 0.5) * 30; ctx.lineTo(x, y); } ctx.stroke(); });
       parts.forEach(p => { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y - p.z, p.r, 0, Math.PI * 2); ctx.fill(); }); ctx.globalAlpha = 1;
+      loots.forEach(l => {
+        if (l.kind === 'coin') {
+          ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(l.x, l.y + 2, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          const w = Math.abs(Math.cos(elapsed * 9 + l.x)) * 6 + 1.5;
+          ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.ellipse(l.x, l.y - l.z - 6, w, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff3b0'; ctx.fillRect(l.x - 1, l.y - l.z - 11, 2, 3);
+        } else {
+          const g = ctx.createLinearGradient(0, l.y - 140, 0, l.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, l.color);
+          ctx.globalAlpha = 0.55 + Math.sin(elapsed * 8) * 0.2; ctx.fillStyle = g; ctx.fillRect(l.x - 9, l.y - 140, 18, 140); ctx.globalAlpha = 1;
+          ctx.fillStyle = l.color; ctx.shadowColor = l.color; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(l.x, l.y - 30 - l.z); ctx.lineTo(l.x + 12, l.y - 16 - l.z); ctx.lineTo(l.x, l.y - 2 - l.z); ctx.lineTo(l.x - 12, l.y - 16 - l.z); ctx.fill(); ctx.shadowBlur = 0;
+        }
+      });
       floats.forEach(f => { ctx.globalAlpha = 1 - Math.max(0, f.t - 0.6) * 2.5; ctx.font = `800 ${f.big ? 22 : 15}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); }); ctx.globalAlpha = 1;
       // atmosfera
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -549,13 +610,13 @@
       mctx.clearRect(0, 0, 96, 96);
       mctx.fillStyle = 'rgba(10,8,20,.75)'; mctx.fillRect(0, 0, 96, 96);
       mctx.fillStyle = 'rgba(255,255,255,.12)'; solids.forEach(d => mctx.fillRect(d.x * s, d.y * s, 1.5, 1.5));
-      alive().forEach(m => { mctx.fillStyle = m.elite ? '#ffb423' : '#ff4d6d'; mctx.fillRect(m.x * s - 1.5, m.y * s - 1.5, 3, 3); });
+      alive().forEach(m => { mctx.fillStyle = m.boss ? '#ff2bd6' : m.elite ? '#ffb423' : '#ff4d6d'; const z = m.boss ? 6 : 3; mctx.fillRect(m.x * s - z / 2, m.y * s - z / 2, z, z); });
       others.forEach(o => { mctx.fillStyle = '#5fb4ff'; mctx.fillRect(o.x * s - 2, o.y * s - 2, 4, 4); });
       mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(hero.x * s, hero.y * s, 3, 0, Math.PI * 2); mctx.fill();
       mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.strokeRect(0.5, 0.5, 95, 95);
     }
     const $ = s => root.querySelector(s);
-    const hud = { hp: $('#w-hp'), hpt: $('#w-hpt'), mp: $('#w-mp'), mpt: $('#w-mpt'), info: $('#w-info'), pot: $('#w-pot'), cdd: $('#wcd-dash'), cds: $('#wcd-skill'), sk: $('[data-k="skill"]') };
+    const hud = { hp: $('#w-hp'), hpt: $('#w-hpt'), mp: $('#w-mp'), mpt: $('#w-mpt'), info: $('#w-info'), pot: $('#w-pot'), cdd: $('#wcd-dash'), cds: $('#wcd-skill'), sk: $('[data-k="skill"]'), ult: $('#w-ult'), ultf: $('#w-ultf'), bhp: $('#w-bhp') };
     function drawHud() {
       hud.hp.style.width = clamp(hero.hp / hero.hpMax * 100, 0, 100) + '%'; hud.hpt.textContent = Math.max(0, Math.ceil(hero.hp)) + ' / ' + hero.hpMax;
       hud.mp.style.width = clamp(hero.mana / hero.manaMax * 100, 0, 100) + '%'; hud.mpt.textContent = Math.floor(hero.mana) + ' / ' + hero.manaMax;
@@ -563,6 +624,8 @@
       hud.pot.textContent = potions;
       hud.cdd.style.height = (hero.dashCd / 0.75 * 100) + '%'; hud.cds.style.height = (hero.skillCd / 3.2 * 100) + '%';
       hud.sk.classList.toggle('dim', hero.mana < me.skill.mana);
+      hud.ultf.style.height = ult + '%'; hud.ult.classList.toggle('ready', ult >= 100);
+      const bb = mons.find(m => m.boss && !m.dead); if (bb) hud.bhp.style.width = clamp(bb.hp / bb.hp_max * 100, 0, 100) + '%';
     }
 
     // ---------- tarmoq: boshqa o'yinchilar ----------

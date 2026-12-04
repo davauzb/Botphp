@@ -47,6 +47,14 @@ function world_spawn(string $loc, int $level, int $wave): array
         $m['dead'] = false;
         $mons[] = $m;
     }
+    // 👑 Har 3-to'lqinda — boss
+    if ($wave % 3 === 0) {
+        $b = monster_make($loc, $level + 1, true);
+        $b['hp'] = $b['hp_max'] = (int)($b['hp_max'] * (1.6 + $wave * 0.1));
+        $b['elite'] = true; $b['rw'] = 6.0; $b['id'] = 'b' . $wave;
+        $b['x'] = WORLD_W / 2 + mt_rand(-200, 200); $b['y'] = mt_rand(150, 300); $b['dead'] = false;
+        $mons[] = $b;
+    }
     return $mons;
 }
 
@@ -99,6 +107,7 @@ function world_kill(array $p, string $mid, int $hp): array
     q('UPDATE players SET hp=? WHERE id=?', [$w['me']['hp'], $pid]);
     $r = world_reward($pid, [$mon], $w['me']['fx'], $w['loc'], (bool)$w['night']);
     $r['left'] = count(array_filter($w['mons'], fn($m) => !$m['dead']));
+    if ($r['left'] === 0) quest_add($pid, 'wave', 1);
     return $r;
 }
 
@@ -111,18 +120,25 @@ function world_reward(int $pid, array $mons, array $fx, string $loc, bool $night
         $k = $mon['rw'] ?? 1;
         $xp += (int)round((15 + $L * 6) * $k * (1 + ($fx['xp'] ?? 0) / 100));
         $gold += (int)round((10 + $L * 4) * $k * (0.8 + rnd() * 0.4) * (1 + ($fx['gold'] ?? 0) / 100));
-        if (!empty($mon['elite']) && chance(25)) $gems += mt_rand(1, 2);
+        if (!empty($mon['boss'])) { $gems += mt_rand(2, 4) + intdiv($L, 15); $potion++; }
+        elseif (!empty($mon['elite']) && chance(25)) $gems += mt_rand(1, 2);
         if (chance(!empty($mon['elite']) ? 25 : 5)) $potion++;
     }
-    q('UPDATE players SET gold=gold+?, gems=gems+?, potions=potions+?, kills=kills+?, night_kills=night_kills+? WHERE id=?',
-        [$gold, $gems, $potion, count($mons), $night ? count($mons) : 0, $pid]);
+    $bosses = count(array_filter($mons, fn($m) => !empty($m['boss'])));
+    q('UPDATE players SET gold=gold+?, gems=gems+?, potions=potions+?, kills=kills+?, night_kills=night_kills+?, boss_kills=boss_kills+? WHERE id=?',
+        [$gold, $gems, $potion, count($mons), $night ? count($mons) : 0, $bosses, $pid]);
     $lv = player_add_xp($pid, $xp);
+    quest_add($pid, 'kill', count($mons));
+    quest_add($pid, 'elite', count(array_filter($mons, fn($m) => !empty($m['elite']) && empty($m['boss']))));
+    quest_add($pid, 'boss', $bosses);
+    quest_add($pid, 'gold', $gold);
     $drops = [];
     $luck = player_stats(player_get($pid))['luck'];
     foreach ($mons as $mon) {
         $elite = !empty($mon['elite']);
-        if (!chance(($elite ? 35 : 9) + $luck / 10)) continue;
-        $wts = $elite ? [30, 36, 22, 9, 2.6, 0.4] : [62, 26, 9, 2.5, 0.45, 0.05];
+        $isBoss = !empty($mon['boss']);
+        if (!$isBoss && !chance(($elite ? 35 : 9) + $luck / 10)) continue;
+        $wts = $isBoss ? [10, 30, 32, 18, 7, 3] : ($elite ? [30, 36, 22, 9, 2.6, 0.4] : [62, 26, 9, 2.5, 0.45, 0.05]);
         $wts[3] *= 1 + $luck / 100; $wts[4] *= 1 + $luck / 80; $wts[5] *= 1 + $luck / 60;
         $d = nft_public(nft_mint($pid, item_roll_tpl(LOCATIONS[$loc][3]), weighted_pick($wts), 'world'));
         if ($d['rarity'] >= 4) announce_rare(player_get($pid), $d);

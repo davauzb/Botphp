@@ -269,6 +269,7 @@ function player_public(array $p): array
         'avatar' => $p['element'] ? img_url('hero', $p['element'], 0) : null,
         'night' => is_night(),
         'is_admin' => is_admin($p['id']),
+        'quests_ready' => $p['ability_id'] ? quests_ready_count((int)$p['id']) : 0,
         'ref_link' => 'https://t.me/' . cfg('bot_username') . '?startapp=ref' . $p['id'],
     ];
 }

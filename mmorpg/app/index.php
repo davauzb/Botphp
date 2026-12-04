@@ -1,7 +1,7 @@
 <?php
 // WebApp kirish sahifasi. Versiya har yangilanishda o'zgaradi -> brauzer keshi avtomatik tozalanadi.
 $v = trim(@file_get_contents(dirname(__DIR__) . '/version.txt') ?: '1');
-$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/fight.js') . @filemtime(__DIR__ . '/world.js') . @filemtime(__DIR__ . '/admin.js') . @filemtime(__DIR__ . '/style.css');
+$bust = $v . '-' . @filemtime(__DIR__ . '/app.js') . @filemtime(__DIR__ . '/fight.js') . @filemtime(__DIR__ . '/audio.js') . @filemtime(__DIR__ . '/world.js') . @filemtime(__DIR__ . '/admin.js') . @filemtime(__DIR__ . '/style.css');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 ?><!doctype html>
 <html lang="uz">
@@ -22,6 +22,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
       <span class="pill" id="t-energy">⚡ 0</span>
       <span class="pill" id="t-gold">🪙 0</span>
       <span class="pill gem" id="t-gems" data-go="donate">💎 0 <i>+</i></span>
+      <span class="pill" id="t-snd" onclick="soundSettings()">🔊</span>
     </div>
   </header>
   <main id="view"><div class="loader"><div class="sigil"></div><p>Soyalar uyg'onmoqda...</p></div></main>
@@ -37,6 +38,7 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 <div id="modal" class="hidden"><div class="m-back"></div><div class="m-box"><button class="m-x">✕</button><div id="m-body"></div></div></div>
 <div id="toast"></div>
 <script>window.APP_VERSION = <?= json_encode($v) ?>;</script>
+<script src="audio.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="fight.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="world.js?b=<?= htmlspecialchars($bust) ?>"></script>
 <script src="app.js?b=<?= htmlspecialchars($bust) ?>"></script>
