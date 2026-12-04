@@ -151,7 +151,15 @@ function db_migrations(): array
             PRIMARY KEY(player_id, day)
         );
         ",
-        // 4 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
+        4 => "
+        ALTER TABLE players ADD COLUMN moba_played INTEGER DEFAULT 0;
+        ALTER TABLE players ADD COLUMN moba_wins INTEGER DEFAULT 0;
+        ALTER TABLE players ADD COLUMN moba_kills INTEGER DEFAULT 0;
+        CREATE TABLE moba_matches(
+            player_id INTEGER PRIMARY KEY, started REAL, seed INTEGER, roster TEXT
+        );
+        ",
+        // 5 => "ALTER TABLE ...",  <- keyingi yangilanishlar shu tarzda
     ];
 }
 

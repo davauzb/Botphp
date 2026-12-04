@@ -71,6 +71,12 @@ try {
         case 'act':
             $res = battle_act($p, (string)$d['action']);
             break;
+        case 'moba_start':
+            $res = moba_start($p);
+            break;
+        case 'moba_finish':
+            $res = moba_finish($p, !empty($d['win']), (int)($d['k'] ?? 0), (int)($d['d'] ?? 0), (int)($d['a'] ?? 0), !empty($d['mvp']));
+            break;
         case 'quests':
             $res = quests_public($pid);
             break;

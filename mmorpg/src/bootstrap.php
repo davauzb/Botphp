@@ -158,3 +158,4 @@ require_once ROOT . '/src/Images.php';
 require_once ROOT . '/src/World.php';
 require_once ROOT . '/src/Admin.php';
 require_once ROOT . '/src/Quests.php';
+require_once ROOT . '/src/Moba.php';

@@ -338,11 +338,14 @@ function battleResult(r) {
 
 /* ================= 🤺 ARENA ================= */
 async function vArena() {
-  view.innerHTML = `<div class="panel" style="text-align:center"><h2>🤺 Arena</h2>
+  view.innerHTML = `<div class="moba-card" id="moba-go"><div class="mc-bg"></div><div class="mc-in"><small>YANGI REJIM</small><h2>🏰 Soyalar Jangi 5v5</h2>
+      <p>3 yo'lak · minoralar · o'rmon · bosslar. Dushman kristalini yo'q qiling!</p><span class="btn main">⚔️ Jangga kirish · 3 ⚡</span></div></div>
+    <div class="panel" style="text-align:center"><h2>🤺 Arena</h2>
     <p class="muted">Sening reytinging: <b style="color:var(--gold)">🏆 ${S.me.rating}</b> · Narx: 2 ⚡</p>
     <button class="btn main block" id="fight">⚔️ Raqib topish</button><div id="ares"></div></div>
     <div class="tabs">${[['level', '⭐ Daraja'], ['rating', '🏆 Reyting'], ['gold', '🪙 Boylik']].map(([k, t]) => `<button data-top="${k}" class="${S.topTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="panel" id="top-list"><div class="loader" style="padding:20px">...</div></div>`;
+  $('#moba-go').onclick = startMoba;
   $('#fight').onclick = async () => {
     $('#fight').disabled = true;
     let r;
@@ -360,6 +363,27 @@ async function vArena() {
   view.querySelectorAll('[data-top]').forEach(b => b.onclick = () => { S.topTab = b.dataset.top; vArena(); });
   const t = await api('top', { type: S.topTab });
   $('#top-list').innerHTML = t.list.map((p, i) => `<div class="lb ${p.id == S.me.id ? 'me' : ''}"><div class="n">${['🥇', '🥈', '🥉'][i] || i + 1}</div><img src="${p.avatar}"><div class="x"><b>${esc(p.name)}</b><br><small>Lv ${p.level} · ${'✦'.repeat(p.ability_stage)}</small></div><b>${S.topTab === 'rating' ? '🏆 ' + p.rating : S.topTab === 'gold' ? '🪙 ' + fmt(p.gold) : '⭐ ' + p.level}</b></div>`).join('') || '<div class="empty">Hali hech kim yo\'q</div>';
+}
+
+async function startMoba() {
+  const data = await api('moba_start');
+  $('#nav').classList.add('hidden'); $('#top').classList.add('hidden');
+  playMode(true); S.fight = true;
+  try { if (tg && tg.requestFullscreen && !tg.isFullscreen) tg.requestFullscreen(); } catch (e) {}
+  window.Moba.start(data, {
+    root: view,
+    onEnd: async res => {
+      S.fight = null; playMode(false);
+      try { if (tg && tg.isFullscreen && tg.exitFullscreen) tg.exitFullscreen(); } catch (e) {}
+      $('#nav').classList.remove('hidden'); $('#top').classList.remove('hidden');
+      let r; try { r = await api('moba_finish', res); } catch (e) { return vArena(); }
+      if (r.levelup) setTimeout(() => levelUpFx(r.levelup), 400);
+      modal(`<h2>${r.win ? '🏆 G\'alaba!' : '💀 Mag\'lubiyat'}</h2><p>⚔️ ${res.k}/${res.d}/${res.a}${res.mvp ? ' · 👑 MVP' : ''} · ⏱ ${Math.floor(r.duration / 60)}:${String(r.duration % 60).padStart(2, '0')}</p>
+        <p>📈 +${fmt(r.xp)} XP · 🪙 +${fmt(r.gold)}${r.gems ? ' · 💎 +' + r.gems : ''} · 🏆 ${r.win ? '+18' : '-10'}</p>${unlockHtml(r.unlock)}
+        ${r.drop ? `<h3>💠 NFT mukofot!</h3><div class="reveal">${card(r.drop, { big: true })}</div>` : ''}<button class="btn main block" onclick="closeModal();startMoba()">⚔️ Yana jang</button>`);
+      vArena();
+    },
+  });
 }
 
 /* ================= 🎒 INVENTAR ================= */
