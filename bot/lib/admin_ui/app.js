@@ -856,7 +856,8 @@ async function viewGrowth(box) {
   const mkt = g.ok && g.rules.length ? h('div', { class: 'card' }, g.rules.map(x => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 't1' }, RULES[x.rule] || x.rule), h('div', { class: 't2' }, 'Oxirgi: ' + ago(x.last))),
     h('div', { class: 'right' }, h('b', {}, fmt(x.sent)), h('div', { class: 't2' }, fmt(x.conv) + ' ta buyurtma berdi'))))) : emptyBox("Avtomatik marketing hali xabar yubormagan (Sozlamalar → 🚀 O'sish → yoqing)", 'mega');
   const srcBox = h('div', {});
-  box.replaceChildren(h('div', { class: 'wrap' }, kpis, h('div', { class: 'sec' }, '📊 Reklama manbalari'), srcBox,
+  const cbBox = h('div', {});
+  box.replaceChildren(h('div', { class: 'wrap' }, kpis, CFG.role === 'owner' ? h('div', {}, h('div', { class: 'sec' }, '🎁 Kanalga obuna bonusi'), cbBox) : '', h('div', { class: 'sec' }, '📊 Reklama manbalari'), srcBox,
     h('div', { class: 'cols' },
       h('div', {}, h('div', { class: 'sec' }, '🤝 Hamkorlar (agentlar)'), list,
         h('div', { class: 'card', style: { padding: '12px 14px', marginTop: '10px' } }, h('b', {}, "➕ Hamkor qo'shish / o'zgartirish"),
@@ -866,6 +867,64 @@ async function viewGrowth(box) {
       h('div', {}, h('div', { class: 'sec' }, '📣 Avtomatik marketing'), mkt,
         null, g.ok && g.video_missing && g.video_missing.length ? h('div', { class: 'card', style: { padding: '12px 14px', marginTop: '10px' } }, h('b', {}, '🎬 Videotaqdimot'), h('div', { class: 't2', style: { whiteSpace: 'normal' } }, 'Serverda yetishmayapti: ' + g.video_missing.join(', ') + ". Yoqilgan bo'lsa ham ishlamaydi.")) : ''))));
   drawSources(srcBox, 30);
+  if (CFG.role === 'owner') drawChannelBonus(cbBox);
+}
+
+async function drawChannelBonus(box) {
+  box.replaceChildren(skeleton(1, 80));
+  const r = await api('cb_list');
+  if (!r.ok) { box.replaceChildren(emptyBox(r.msg || 'Xatolik', 'alert')); return; }
+  const busy = async (btn, label, fn) => { const o = btn.textContent; btn.disabled = true; btn.textContent = label; try { await fn(); } finally { btn.disabled = false; btn.textContent = o; } };
+  const st = r.stats;
+  const head = h('div', { class: 'card', style: { padding: '12px 14px' } },
+    h('div', { class: 't1', style: { whiteSpace: 'normal' } }, r.enabled ? badge('yoqilgan', 'ok') : badge("o'chiq (Sozlamalar → CHANNEL_BONUS_ENABLED)", 'bad'), ' ',
+      badge('Berildi: ' + fmt(st.claims - st.revoked) + ' kishi · ' + money(st.paid), 'acc'), ' ', badge('24 soatda: ' + fmt(st.day), ''), ' ', st.revoked ? badge('Qaytarib olindi: ' + fmt(st.revoked), 'warn') : ''),
+    h('div', { class: 't2', style: { whiteSpace: 'normal', marginTop: '6px' } },
+      "Mijoz kanalga obuna bo'lib «✅ Tekshirish» ni bossa, bot Telegram'dan haqiqiy obunani tekshiradi va balansga bonus qo'shadi (har kanalga bir marta)." +
+      (r.hold ? ' ' + r.hold + " kun ichida chiqib ketsa — bonus qaytarib olinadi." : '') + " Bot kanalda ADMIN bo'lishi shart."));
+  const items = r.items.length ? h('div', { class: 'card', style: { marginTop: '10px' } }, r.items.map(c => {
+    const det = h('div', {});
+    const used = (+c.paid_cnt) + (+c.revoked_cnt);
+    const row = h('div', { class: 'row', style: { flexWrap: 'wrap' } },
+      h('div', { class: 'av' }, '📢'),
+      h('div', { class: 'grow' }, h('div', { class: 't1' }, c.title, ' ', c.active == 1 ? badge('faol', 'ok') : badge("to'xtatilgan", '')),
+        h('div', { class: 't2' }, '+' + money(c.bonus) + ' · ' + fmt(c.paid_cnt) + ' kishi oldi' + (+c.max_users ? ' / limit ' + fmt(c.max_users) : '') + ' · jami ' + money(c.paid_sum) + (+c.revoked_cnt ? ' · ' + fmt(c.revoked_cnt) + ' tasi qaytarildi' : '')),
+        h('div', { class: 't2', style: { userSelect: 'all', wordBreak: 'break-all' } }, c.link)),
+      h('div', { class: 'right', style: { display: 'flex', flexDirection: 'row', gap: '6px', flexWrap: 'wrap' } },
+        h('button', { class: 'btn sm pri', onclick: () => openAnnounce(c, det) }, '📣 Hammaga xabar'),
+        h('button', { class: 'btn sm', onclick: async () => { const rr = await act('cb_toggle', { id: c.id, on: c.active != 1 }); toast(rr.msg || '', rr.ok ? 'ok' : 'bad'); drawChannelBonus(box); } }, c.active == 1 ? "To'xtatish" : 'Yoqish'),
+        h('button', { class: 'btn sm bad', onclick: async () => { const ok = await confirmBox("Kanalni o'chirish", c.title + " ro'yxatdan o'chiriladi. Berilgan bonuslar balanslarda qoladi.", "O'chirish", 'bad'); if (!ok) return; const rr = await act('cb_delete', { id: c.id }); toast(rr.msg || '', rr.ok ? 'ok' : 'bad'); drawChannelBonus(box); } }, '✕')),
+      det);
+    det.style.width = '100%';
+    return row;
+  })) : emptyBox("Hali kanal qo'shilmagan", 'mega');
+  const openAnnounce = async (c, det) => {
+    if (det.childElementCount) { det.replaceChildren(); return; }
+    const pv = await api('cb_announce', { id: c.id, preview: '1' });
+    if (!pv.ok) { toast(pv.msg || 'Xatolik', 'bad'); return; }
+    const ta = h('textarea', { class: 'inp', maxlength: '3500', style: { minHeight: '190px' } }); ta.value = pv.text;
+    let seg = 'all';
+    const ss = h('div', { class: 'seg sm', style: { flexWrap: 'wrap', margin: '8px 0' } });
+    const drawSeg = () => ss.replaceChildren(...Object.entries(r.segments).map(([k, t]) => h('button', { class: seg === k ? 'on' : '', onclick: () => { seg = k; drawSeg(); } }, t)));
+    drawSeg();
+    const test = h('button', { class: 'btn', onclick: () => busy(test, 'Yuborilmoqda…', async () => { const rr = await act('cb_announce', { id: c.id, text: ta.value, test: true }); toast(rr.msg || '', rr.ok ? 'ok' : 'bad'); }) }, "🧪 O'zimga sinov");
+    const go = h('button', { class: 'btn pri', onclick: async () => { const ok = await confirmBox("E'lon yuborish", "Tanlangan mijozlarga «" + c.title + "» bonusi haqida xabar yuboriladi (tugma: 🎁 Bonusni olish).", 'Yuborish', 'pri'); if (!ok) return;
+      busy(go, 'Boshlanmoqda…', async () => { const rr = await act('cb_announce', { id: c.id, text: ta.value, seg }); toast(rr.msg || '', rr.ok ? 'ok' : 'bad'); if (rr.ok) det.replaceChildren(); }); } }, '📣 Yuborish');
+    det.replaceChildren(h('div', { style: { padding: '10px 0 4px' } },
+      h('div', { class: 't2', style: { whiteSpace: 'normal', marginBottom: '6px' } }, "Matnni o'zgartirishingiz mumkin (**qalin**, __kursiv__). Xabar ostida «🎁 Bonusni olish» tugmasi bo'ladi — bosgan mijozga bonus ekrani ochiladi."),
+      ta, ss, h('div', { style: { display: 'flex', gap: '8px' } }, test, go)));
+  };
+  const ref = h('input', { class: 'inp', type: 'text', placeholder: '@kanal yoki -100… (yopiq kanal ID)', autocomplete: 'off', maxlength: '120' });
+  const bonus = h('input', { class: 'inp num', type: 'text', inputmode: 'numeric', placeholder: "Bonus, so'm", value: '2000', maxlength: '7' });
+  const max = h('input', { class: 'inp num', type: 'text', inputmode: 'numeric', placeholder: 'Limit (0 — cheksiz)', value: '0', maxlength: '7' });
+  const add = h('button', { class: 'btn pri', style: { width: '100%', marginTop: '8px' }, onclick: () => busy(add, 'Tekshirilmoqda…', async () => {
+    if (ref.value.trim().length < 4) { toast('Kanalni kiriting', 'bad'); return; }
+    const rr = await act('cb_save', { ref: ref.value.trim(), bonus: parseInt(bonus.value.replace(/\D/g, ''), 10) || 0, max: parseInt(max.value.replace(/\D/g, ''), 10) || 0 });
+    toast(rr.msg || '', rr.ok ? 'ok' : 'bad'); if (rr.ok) drawChannelBonus(box); }) }, "➕ Kanal qo'shish");
+  const form = h('div', { class: 'card', style: { padding: '12px 14px', marginTop: '10px' } }, h('b', {}, "➕ Yangi kanal"),
+    h('div', { class: 't2', style: { whiteSpace: 'normal', margin: '4px 0 8px' } }, "1) Botni kanalga ADMIN qilib qo'shing (yopiq kanal uchun «Taklif havolasi yaratish» huquqi bilan). 2) Kanal @username yoki ID sini yozing. 3) Bonus va limitni (necha kishiga) kiriting — byudjet tugasa kanal o'zi yopiladi."),
+    ref, h('div', { class: 'grid', style: { gridTemplateColumns: '1fr 1fr', marginTop: '8px' } }, bonus, max), add);
+  box.replaceChildren(head, items, form);
 }
 
 async function drawSources(box, days) {

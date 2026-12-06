@@ -91,6 +91,7 @@ try {
         }
         $agentRef = str_starts_with($payload, 'agt') ? (int)substr($payload, 3) : 0;
         $srcRef = Growth::sourceFromPayload($payload);
+        $startBonus = $payload === 'bonus' || str_ends_with($payload, '_bonus');   // 🎁 e'londagi «Bonusni olish» tugmasi
         $text = '/start';
     }
 
@@ -104,6 +105,13 @@ try {
 
     // Admin panel orqali bloklangan foydalanuvchi botdan foydalana olmaydi (adminlar bundan mustasno)
     if (!empty($user['banned']) && !AdminSecurity::isAdmin($chatId)) {
+        exit;
+    }
+
+    // 🎁 Kanal bonusi e'lonidan kelgan: avval salomlashuv (yangi mijoz uchun menyu), so'ng bonus ekrani
+    if (!empty($startBonus)) {
+        handleMessage($user, $chatId, '/start');
+        ChannelBonus::show($chatId);
         exit;
     }
 
@@ -236,7 +244,7 @@ function mainMenu(): array
             array_chunk(array_map(fn($t) => ['text' => DocTypes::T[$t]['menu']], DocTypes::all()), 2),
             [
                 [['text' => '📋 Buyurtmalarim'], ['text' => '💰 Balans']],
-                [['text' => '🎁 Referal'], ['text' => '🎟 Promokod']],
+                array_values(array_filter([['text' => '🎁 Referal'], ChannelBonus::hasActive() ? ['text' => ChannelBonus::MENU] : null, ['text' => '🎟 Promokod']])),
                 [['text' => '⚙️ Profil'], ['text' => '🌐 Til']],
                 array_values(array_filter([
                     Voice::enabled() ? ['text' => Voice::MENU] : null,
@@ -515,6 +523,12 @@ function handleMessage(array $user, int $chatId, string $text): void
             "💰 Joriy balansingiz: <b>" . number_format($balance, 0, '', ' ') . " so'm</b>\n\n" . (($pl = PromoDays::line()) !== '' ? $pl . "\n\n" : '') . (($ls = Loyalty::status($chatId)) !== '' ? $ls . "\n\n" : '') . "To'ldirish summasini tanlang:",
             topupAmountKeyboard()
         );
+        return;
+    }
+
+    if ($text === ChannelBonus::MENU || $text === '/bonus') {     // 🎁 kanalga obuna bonusi
+        setUserState($chatId, 'idle');
+        ChannelBonus::show($chatId);
         return;
     }
 
@@ -812,7 +826,7 @@ function handleCallbackQuery(array $cb): void
     }
 
     // Tugma bosilganda Telegram'dagi "aylanayotgan soat" belgisini o'chiramiz (job:/edit: o'zlari javob beradi)
-    if (!str_starts_with($data, 'job:') && !str_starts_with($data, 'pdf:') && !str_starts_with($data, 'edit:') && !str_starts_with($data, 'plan:') && !str_starts_with($data, 'dl:') && !str_starts_with($data, 'humo_') && !empty($cb['id'])) {
+    if (!str_starts_with($data, 'job:') && !str_starts_with($data, 'pdf:') && !str_starts_with($data, 'edit:') && !str_starts_with($data, 'plan:') && !str_starts_with($data, 'dl:') && !str_starts_with($data, 'humo_') && $data !== 'cbn:chk' && !empty($cb['id'])) {
         Telegram::answerCallbackQuery((string)$cb['id']);
     }
 
@@ -944,6 +958,11 @@ function handleCallbackQuery(array $cb): void
         } else {
             PartRewrite::onMode($chatId, (int)$rm[2], (int)($rm[3] ?? 0), (string)($rm[4] ?? ''));
         }
+        return;
+    }
+    if ($data === 'cbn:chk') {                            // 🎁 kanal obunasini tekshirish
+        $ans = ChannelBonus::check($chatId, (int)($cb['message']['message_id'] ?? 0));
+        Telegram::answerCallbackQuery((string)$cb['id'], $ans, !str_starts_with($ans, '🎉'));
         return;
     }
     if (str_starts_with($data, 'vs:')) {                  // ⭐ jonli ovoz namunasi (admin)

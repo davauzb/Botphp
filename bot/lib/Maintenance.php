@@ -62,6 +62,13 @@ class Maintenance
             logError('maint', 'livevoice: ' . $e->getMessage());
         }
         try {
+            if (class_exists('ChannelBonus')) {
+                ChannelBonus::sweep($until);           // 🎁 kanaldan chiqqanlarning bonusini qaytarib olish
+            }
+        } catch (Throwable $e) {
+            logError('maint', 'chbonus: ' . $e->getMessage());
+        }
+        try {
             if (class_exists('PromoDays')) {
                 PromoDays::run();                      // 🎉 aksiya kunlari: bir martalik xabar
             }

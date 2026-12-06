@@ -118,7 +118,9 @@ try {
         'ai_keys', 'ai_key_add', 'ai_key_toggle', 'ai_key_delete', 'ai_key_test', 'logs', 'logs_clear', 'agents', 'agent_save', 'agent_payout', 'growth', 'job_view', 'job_send_me', 'img_keys', 'img_key_save', 'img_key_delete',
         'ub_status', 'ub_install', 'ub_code', 'ub_signin', 'ub_password', 'ub_logout', 'ub_toggle', 'ub_test', 'ub_poll', 'sources',
         // 14-15…14-18: zaxira, ovoz moduli, jonli ovoz
-        'backups', 'backup_send', 'voice_status', 'voice_install', 'voice_test', 'live_status', 'live_setup', 'live_test', 'live_voice_delete'];
+        'backups', 'backup_send', 'voice_status', 'voice_install', 'voice_test', 'live_status', 'live_setup', 'live_test', 'live_voice_delete',
+        // 14-20: kanalga obuna bonusi
+        'cb_list', 'cb_save', 'cb_toggle', 'cb_delete', 'cb_announce'];
     if ($method !== 'POST' || !in_array($action, $allowed, true)) {
         AdminSecurity::deny();
     }
@@ -543,6 +545,33 @@ try {
                 AdminSecurity::audit('img_key_delete', $admin, $p);
                 return ['ok' => true, 'msg' => "Kalit o'chirildi"];
             });
+
+        case 'cb_list':
+            out(['ok' => true, 'items' => ChannelBonus::channels(false), 'stats' => ChannelBonus::stats(), 'enabled' => ChannelBonus::enabled(),
+                'hold' => ChannelBonus::holdDays(), 'bot' => ChannelBonus::botUsername(), 'segments' => Maintenance::SEGMENTS]);
+
+        case 'cb_save':
+            mutate($admin, $b, fn() => ChannelBonus::save($admin, strv($b['ref'] ?? '', 120), intv($b['bonus'] ?? 0, 0, 1000000),
+                intv($b['max'] ?? 0, 0, 1000000), !empty($b['id']) ? intv($b['id'], 1, PHP_INT_MAX) : null));
+
+        case 'cb_toggle':
+            mutate($admin, $b, fn() => ChannelBonus::toggle($admin, intv($b['id'] ?? 0, 1, PHP_INT_MAX), !empty($b['on'])));
+
+        case 'cb_delete':
+            mutate($admin, $b, fn() => ChannelBonus::delete($admin, intv($b['id'] ?? 0, 1, PHP_INT_MAX)));
+
+        case 'cb_announce':
+            if (!AdminSecurity::rate('cba:' . $admin, 10, 600)) {
+                AdminSecurity::fail('rate', 429, "Juda tez-tez. Birozdan keyin urinib ko'ring");
+            }
+            $id = intv($b['id'] ?? 0, 1, PHP_INT_MAX);
+            if (($b['preview'] ?? '') === '1') {
+                $st = db()->prepare('SELECT * FROM cb_channels WHERE id = ?');
+                $st->execute([$id]);
+                $c = $st->fetch(PDO::FETCH_ASSOC);
+                out($c ? ['ok' => true, 'text' => ChannelBonus::defaultText($c)] : ['ok' => false, 'msg' => 'Kanal topilmadi']);
+            }
+            mutate($admin, $b, fn() => ChannelBonus::announce($admin, $id, mb_substr((string)($b['text'] ?? ''), 0, 3500), strv($b['seg'] ?? 'all', 20), !empty($b['test'])));
 
         case 'live_status':
             out(['ok' => true] + LiveVoice::status());

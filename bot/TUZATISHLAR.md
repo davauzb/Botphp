@@ -1,3 +1,21 @@
+# studybot 14-20 — 🎁 KANALGA OBUNA BONUSI
+
+Mijoz kanalga obuna bo'ladi → bot **haqiqatan obuna bo'lganini tekshiradi** → balansga pul tushadi.
+- **Mijoz uchun**: menyuda «💸 Bonus» (faqat faol kanal bo'lsa ko'rinadi), `/bonus`, yoki `t.me/<bot>?start=bonus` havolasi.
+  Kanallar ro'yxati tugmalar bilan, «✅ Obuna bo'ldim — tekshirish» → bonus darhol balansga.
+- **Firibgarlikdan himoya**: har kanal uchun bir kishiga bir marta; tekshiruv `getChatMember` orqali (bot kanalda admin);
+  daqiqasiga 6 tadan ortiq tekshiruv yo'q; **N kun ichida kanaldan chiqsa bonus qaytarib olinadi** (sozlamalar →
+  `CHANNEL_HOLD_DAYS`, standart 7) va mijozga xabar boradi; qayta obuna bo'lsa ham qayta berilmaydi.
+- **Byudjet**: har kanalga «necha kishigacha» limit — to'lgach kanal avtomatik o'chadi, adminga xabar boradi.
+- **Admin panel → Hamkorlar → 🎁 Kanalga obuna bonusi**: kanal qo'shish (@username, t.me havola yoki -100… ID;
+  bot admin ekanligi tekshiriladi, yopiq kanal uchun taklif havolasi avtomatik yaratiladi), yoqish/o'chirish, o'chirib
+  tashlash, statistika (olganlar, qaytarilganlar, to'langan summa).
+- **📣 Hammaga xabar**: kanal qo'shilgach tayyor e'lon matni («Yangi kanal — obuna uchun … so'm sovg'a!») chiqadi,
+  tahrirlash mumkin, segment tanlanadi (hammaga / faollar / xaridorlar …), avval «🧪 O'zimga sinov», keyin yuborish.
+  Xabarda «🎁 Bonusni olish» tugmasi bor — bosgan zahoti bonus oynasi ochiladi.
+
+**O'rnatish**: `/yangilash`. Keyin botni kanalingizga **administrator** qilib qo'shing va paneldan kanalni kiriting.
+
 # studybot 14-19 — TAQDIMOT DIZAYNI VA RASMLAR TUZATILDI
 
 17 ta dizaynning hammasida to'liq taqdimot (barcha slayd turlari, turli o'lchamdagi rasmlar) yaratilib, ko'z bilan tekshirildi:
