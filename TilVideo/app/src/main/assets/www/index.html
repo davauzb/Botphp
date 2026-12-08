@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>TilVideo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ BOSH SAHIFA ============ -->
+<section id="page-home" class="page active">
+  <header class="topbar">
+    <div class="logo">Til<span>Video</span></div>
+    <button class="langpill" id="langPill" onclick="openSettings()"></button>
+  </header>
+
+  <div class="searchbox">
+    <input id="searchInput" type="search" placeholder="Video qidiring yoki YouTube havolasini qo'ying"
+           enterkeyhint="search" autocomplete="off">
+    <button onclick="doSearch()">🔍</button>
+  </div>
+  <div class="chips" id="topicChips"></div>
+
+  <div id="historyWrap" class="block hidden">
+    <h3>Davom ettirish</h3>
+    <div id="historyList" class="hlist"></div>
+  </div>
+
+  <div class="block">
+    <h3 id="resultsTitle">Tavsiya etilgan videolar</h3>
+    <div id="results" class="grid"></div>
+  </div>
+</section>
+
+<!-- ============ PLEYER ============ -->
+<section id="page-player" class="page">
+  <div class="playerwrap">
+    <button class="backbtn" onclick="goHome()">‹</button>
+    <div id="ytplayer"></div>
+  </div>
+
+  <!-- Joriy subtitr (katta) -->
+  <div class="cur">
+    <div id="curLine" class="curline"><span class="muted">Subtitrlar yuklanmoqda…</span></div>
+    <div id="curTr" class="curtr"></div>
+  </div>
+
+  <!-- Boshqaruv -->
+  <div class="controls">
+    <button onclick="prevLine()" title="Oldingi">⏮</button>
+    <button onclick="replayLine()" title="Qayta">↺</button>
+    <button id="playBtn" class="big" onclick="togglePlay()">▶</button>
+    <button onclick="nextLine()" title="Keyingi">⏭</button>
+    <button id="speedBtn" onclick="cycleSpeed()">1x</button>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="tgTr" checked> Tarjima</label>
+    <label><input type="checkbox" id="tgPause"> Avto-pauza</label>
+    <label><input type="checkbox" id="tgLoop"> Takrorlash</label>
+    <button class="smallbtn" onclick="chooseTrack()">CC</button>
+  </div>
+
+  <!-- To'liq transkript -->
+  <div id="transcript" class="transcript"></div>
+</section>
+
+<!-- ============ LUG'AT ============ -->
+<section id="page-words" class="page">
+  <header class="topbar">
+    <div class="logo">Mening <span>so'zlarim</span></div>
+    <button class="langpill" onclick="startCards()">🃏 Mashq</button>
+  </header>
+  <div id="wordsList" class="words"></div>
+</section>
+
+<!-- ============ FLASHCARD ============ -->
+<section id="page-cards" class="page">
+  <header class="topbar">
+    <button class="langpill" onclick="showPage('words')">‹ Orqaga</button>
+    <div id="cardProgress" class="muted"></div>
+  </header>
+  <div class="cardarea">
+    <div id="card" class="card" onclick="flipCard()">
+      <div id="cardFront" class="front"></div>
+      <div id="cardBack" class="back hidden"></div>
+      <div class="hint muted">Kartani bosing — tarjimani ko'rish</div>
+    </div>
+    <div class="cardbtns">
+      <button class="bad" onclick="rateCard(false)">✗ Bilmayman</button>
+      <button class="good" onclick="rateCard(true)">✓ Bilaman</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PASTKI MENYU ============ -->
+<nav class="tabbar" id="tabbar">
+  <button data-tab="home" class="on" onclick="showPage('home')"><i>🏠</i>Videolar</button>
+  <button data-tab="player" onclick="showPage('player')"><i>▶️</i>Pleyer</button>
+  <button data-tab="words" onclick="showPage('words')"><i>📚</i>Lug'at <b id="wordCount"></b></button>
+</nav>
+
+<!-- ============ SO'Z OYNASI ============ -->
+<div id="sheetBg" class="sheetbg" onclick="closeSheet()"></div>
+<div id="sheet" class="sheet">
+  <div class="grab"></div>
+  <div class="sheethead">
+    <div>
+      <div id="swWord" class="sw"></div>
+      <div id="swTr" class="swtr"></div>
+    </div>
+    <button id="swSave" class="savebtn" onclick="toggleSaveWord()">☆</button>
+  </div>
+  <div id="swAlt" class="swalt"></div>
+  <div id="swCtx" class="swctx"></div>
+  <div class="sheetbtns">
+    <button onclick="speakWord()">🔊 Tinglash</button>
+    <button onclick="closeSheet()">Davom etish ▶</button>
+  </div>
+</div>
+
+<!-- ============ SOZLAMALAR / TANLOV OYNASI ============ -->
+<div id="modalBg" class="sheetbg" onclick="closeModal()"></div>
+<div id="modal" class="modal"></div>
+
+<div id="toast" class="toast"></div>
+<input type="file" id="srtFile" accept=".srt,.vtt,.txt,text/*" class="hidden">
+
+<script src="app.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
