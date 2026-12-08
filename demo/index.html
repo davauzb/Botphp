@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TilVideo demo</title>
+<meta name="claude:search" content="Interactive demo of a language-learning video app: a short café dialogue plays with subtitles under the video, Uzbek translation below each line. Tap any English word to see its translation, save it to a personal vocabulary list and practise with flashcards. Dark mobile-style interface similar to YouTube subtitle learning apps.">
+<style>
+/* VOICE: friendly mobile app preview
+   IDEA: the real TilVideo phone screen, running in the browser
+   PICTURE: a drawn café scene standing in for the YouTube video
+   COLOUR and TYPE: the app's own navy, indigo and yellow, system sans
+   LAYOUT: phone-width column, centred; full width on phones */
+:root{
+  --bg:#0F172A; --card:#1E293B; --card2:#273449; --text:#F1F5F9; --muted:#94A3B8;
+  --accent:#6366F1; --green:#22C55E; --yellow:#FACC15; --red:#EF4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.page{display:none;min-height:100vh;padding-bottom:76px}
+.page.active{display:block}
+
+/* top */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.logo{font-weight:800;font-size:22px}
+.logo span{color:var(--accent)}
+.langpill{background:var(--card);padding:8px 12px;border-radius:999px;font-size:14px}
+
+.searchbox{display:flex;margin:8px 16px;background:var(--card);border-radius:14px;overflow:hidden}
+.searchbox input{flex:1;background:none;border:0;color:var(--text);padding:13px 14px;font-size:15px;outline:none}
+.searchbox button{padding:0 16px;font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;background:var(--card);padding:7px 13px;border-radius:999px;font-size:13px;color:var(--muted)}
+.chips button.on{background:var(--accent);color:#fff}
+
+.block{padding:8px 16px}
+.block h3{margin:12px 0 10px;font-size:17px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+.vcard{background:var(--card);border-radius:14px;overflow:hidden}
+.thumb{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.thumb .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);font-size:12px;padding:2px 6px;border-radius:6px}
+.vcard .t{padding:10px 12px 2px;font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard .c{padding:0 12px 10px;font-size:12px;color:var(--muted)}
+.hlist{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.hlist .vcard{flex:none;width:200px}
+.hlist .t{font-size:13px}
+.loader{padding:30px;text-align:center;color:var(--muted)}
+
+/* player */
+.playerwrap{position:sticky;top:0;z-index:5;background:#000;aspect-ratio:16/9;width:100%}
+.playerwrap iframe,#ytplayer{width:100%;height:100%;display:block;border:0}
+.backbtn{position:absolute;z-index:6;left:6px;top:6px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);font-size:24px;line-height:30px}
+.cur{padding:16px 16px 8px;min-height:120px;background:linear-gradient(var(--card),var(--bg))}
+.curline{font-size:22px;line-height:1.55;font-weight:600}
+.curtr{margin-top:8px;font-size:16px;color:var(--yellow);min-height:22px}
+.w{border-radius:6px;padding:1px 2px;margin:0 -1px}
+.w:active,.w.sel{background:var(--accent);color:#fff}
+.w.saved{border-bottom:2px solid var(--green)}
+
+.controls{display:flex;justify-content:center;align-items:center;gap:10px;padding:6px 10px}
+.controls button{width:48px;height:48px;border-radius:50%;background:var(--card);font-size:18px}
+.controls button.big{width:62px;height:62px;background:var(--accent);font-size:24px}
+#speedBtn{font-size:14px;font-weight:700}
+.toggles{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:6px 10px 10px;font-size:13px;color:var(--muted);align-items:center}
+.toggles input{accent-color:var(--accent);vertical-align:middle}
+.smallbtn{background:var(--card);padding:4px 10px;border-radius:8px;font-weight:700;font-size:12px}
+
+.transcript{padding:0 10px 20px}
+.tline{display:flex;gap:10px;padding:10px;border-radius:12px;margin-bottom:2px}
+.tline .ts{flex:none;color:var(--muted);font-size:12px;padding-top:3px;width:40px}
+.tline .tx{font-size:15px;line-height:1.5}
+.tline .tt{font-size:13px;color:var(--yellow);opacity:.85;margin-top:2px}
+.tline.on{background:var(--card2)}
+.tline.on .tx{color:#fff;font-weight:600}
+
+/* words */
+.words{padding:4px 16px}
+.wrow{display:flex;align-items:center;gap:10px;background:var(--card);padding:12px 14px;border-radius:12px;margin-bottom:8px}
+.wrow .a{flex:1;min-width:0}
+.wrow .ww{font-weight:700}
+.wrow .wt{color:var(--yellow);font-size:14px}
+.wrow .wc{color:var(--muted);font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .lvl{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.wrow .del{color:var(--muted);font-size:18px;padding:4px}
+.empty{text-align:center;padding:50px 20px;color:var(--muted);line-height:1.6}
+
+/* cards */
+.cardarea{padding:20px 16px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border-radius:20px;min-height:280px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;text-align:center}
+.card .front{font-size:30px;font-weight:800}
+.card .back{font-size:22px;color:var(--yellow);margin-top:16px}
+.card .back small{display:block;color:var(--muted);font-size:14px;margin-top:12px;font-style:italic}
+.card .hint{margin-top:24px;font-size:12px}
+.cardbtns{display:flex;gap:12px}
+.cardbtns button{flex:1;padding:16px;border-radius:14px;font-weight:700}
+.cardbtns .bad{background:rgba(239,68,68,.18);color:var(--red)}
+.cardbtns .good{background:rgba(34,197,94,.18);color:var(--green)}
+
+/* tabbar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,23,42,.97);border-top:1px solid #1f2a40;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;padding:8px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar i{font-style:normal;font-size:20px;filter:grayscale(1);opacity:.7}
+.tabbar .on{color:var(--text)}
+.tabbar .on i{filter:none;opacity:1}
+.tabbar b{background:var(--accent);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;margin-left:2px}
+
+/* sheet */
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none}
+.sheetbg.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px 22px;transform:translateY(110%);transition:transform .22s ease;max-height:75vh;overflow:auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:4px;background:#475569;margin:0 auto 12px}
+.sheethead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sw{font-size:28px;font-weight:800}
+.swtr{font-size:20px;color:var(--yellow);margin-top:4px}
+.savebtn{font-size:30px;color:var(--yellow);padding:0 4px}
+.swalt{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.6}
+.swalt b{color:var(--text);font-weight:600}
+.swctx{margin-top:12px;font-size:14px;background:var(--card2);padding:10px 12px;border-radius:10px;font-style:italic;line-height:1.5}
+.swctx:empty{display:none}
+.sheetbtns{display:flex;gap:10px;margin-top:16px}
+.sheetbtns button{flex:1;padding:13px;border-radius:12px;background:var(--card2);font-weight:600}
+.sheetbtns button:last-child{background:var(--accent)}
+
+.modal{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:31;background:var(--card);border-radius:18px;padding:18px;display:none;max-height:80vh;overflow:auto}
+.modal.on{display:block}
+.modal h3{margin:0 0 12px}
+.modal label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+.modal select{width:100%;padding:11px;border-radius:10px;background:var(--card2);color:var(--text);border:0;font-size:15px}
+.modal .opt{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;background:var(--card2);margin-bottom:6px}
+.modal .opt.on{outline:2px solid var(--accent)}
+.modal .primary{width:100%;margin-top:16px;padding:13px;border-radius:12px;background:var(--accent);font-weight:700}
+
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#334155;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+
+body{background:#020617}
+.phone{max-width:430px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;box-shadow:0 0 0 1px #1e293b}
+.tabbar,.sheet{max-width:430px;margin:0 auto}
+.modal{max-width:400px;margin:0 auto}
+.note{font-size:13px;color:var(--muted);background:var(--card);margin:10px 16px;padding:10px 12px;border-radius:12px;line-height:1.45}
+.scene{width:100%;height:100%;display:block}
+.prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.15)}
+.prog i{display:block;height:100%;width:0;background:#ef4444}
+.lesson{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.lesson .th{flex:none;width:120px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;position:relative}
+.lesson .th .dur{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.8);font-size:11px;padding:1px 5px;border-radius:5px}
+.lesson b{display:block;font-size:15px}
+.lesson small{color:var(--muted)}
+.lesson.locked{opacity:.5}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div class="phone">
+
+<section id="page-home" class="page active">
+  <header class="topbar">
+    <div class="logo">Til<span>Video</span></div>
+    <span class="langpill">🇬🇧 Ingliz → 🇺🇿</span>
+  </header>
+  <div class="note">Bu — brauzerdagi <b>demo</b>. Telefondagi ilovada YouTube'dagi istalgan subtitrli video ochiladi va tarjima internet orqali olinadi. Bu yerda bitta namunaviy dars bor.</div>
+  <div class="block">
+    <h3>Darslar</h3>
+    <div class="lesson" id="lessonCafe">
+      <div class="th" id="thumb1"></div>
+      <div><b>Kafeda: kofe buyurtma qilish</b><small>Boshlang'ich · 11 gap · Easy English</small></div>
+    </div>
+    <div class="lesson locked"><div class="th" style="background:#334155"></div><div><b>Aeroportda</b><small>Faqat ilovada</small></div></div>
+    <div class="lesson locked"><div class="th" style="background:#3b2f5e"></div><div><b>Do'kon va narxlar</b><small>Faqat ilovada</small></div></div>
+  </div>
+</section>
+
+<section id="page-player" class="page">
+  <div class="playerwrap">
+    <button class="backbtn" id="backBtn" aria-label="Orqaga">‹</button>
+    <svg class="scene" id="scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"></svg>
+    <div class="prog"><i id="progBar"></i></div>
+  </div>
+  <div class="cur">
+    <div id="curLine" class="curline"><span class="muted">▶ ni bosing</span></div>
+    <div id="curTr" class="curtr"></div>
+  </div>
+  <div class="controls">
+    <button id="bPrev" aria-label="Oldingi gap">⏮</button>
+    <button id="bReplay" aria-label="Qayta">↺</button>
+    <button id="playBtn" class="big" aria-label="Ijro">▶</button>
+    <button id="bNext" aria-label="Keyingi gap">⏭</button>
+    <button id="speedBtn">1x</button>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="tgTr" checked> Tarjima</label>
+    <label><input type="checkbox" id="tgPause"> Avto-pauza</label>
+    <label><input type="checkbox" id="tgLoop"> Takrorlash</label>
+    <label><input type="checkbox" id="tgVoice" checked> Ovoz</label>
+  </div>
+  <div id="transcript" class="transcript"></div>
+</section>
+
+<section id="page-words" class="page">
+  <header class="topbar">
+    <div class="logo">Mening <span>so'zlarim</span></div>
+    <button class="langpill" id="bCards">🃏 Mashq</button>
+  </header>
+  <div id="wordsList" class="words"></div>
+</section>
+
+<section id="page-cards" class="page">
+  <header class="topbar">
+    <button class="langpill" id="bCardsBack">‹ Orqaga</button>
+    <div id="cardProgress" class="muted"></div>
+  </header>
+  <div class="cardarea">
+    <div id="card" class="card">
+      <div id="cardFront" class="front"></div>
+      <div id="cardBack" class="back hidden"></div>
+      <div class="hint muted">Kartani bosing — tarjimani ko'rish</div>
+    </div>
+    <div class="cardbtns">
+      <button class="bad" id="bBad">✗ Bilmayman</button>
+      <button class="good" id="bGood">✓ Bilaman</button>
+    </div>
+  </div>
+</section>
+
+<nav class="tabbar" id="tabbar">
+  <button data-tab="home" class="on"><i>🏠</i>Videolar</button>
+  <button data-tab="player"><i>▶️</i>Pleyer</button>
+  <button data-tab="words"><i>📚</i>Lug'at <b id="wordCount"></b></button>
+</nav>
+
+<div id="sheetBg" class="sheetbg"></div>
+<div id="sheet" class="sheet">
+  <div class="grab"></div>
+  <div class="sheethead">
+    <div><div id="swWord" class="sw"></div><div id="swTr" class="swtr"></div></div>
+    <button id="swSave" class="savebtn" aria-label="Saqlash">☆</button>
+  </div>
+  <div id="swAlt" class="swalt"></div>
+  <div id="swCtx" class="swctx"></div>
+  <div class="sheetbtns">
+    <button id="bSpeak">🔊 Tinglash</button>
+    <button id="bClose">Davom etish ▶</button>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+</div>
+
+<script>
+{
+const LINES=[
+ [0,"Good morning! What can I get for you today?","Xayrli tong! Bugun sizga nima olib beray?"],
+ [1,"Hi! Can I have a large coffee, please?","Salom! Menga katta kofe bera olasizmi, iltimos?"],
+ [0,"Sure. Would you like milk or sugar?","Albatta. Sut yoki shakar xohlaysizmi?"],
+ [1,"Just a little milk, no sugar.","Ozgina sut, shakarsiz."],
+ [0,"Anything else? Our cakes are fresh this morning.","Yana biror narsa? Tortlarimiz bugun ertalab pishgan, yangi."],
+ [1,"Oh, they look delicious. I'll take a piece of chocolate cake.","Oh, juda mazali ko'rinadi. Bir bo'lak shokoladli tort olaman."],
+ [0,"Great choice. Is that for here or to go?","Ajoyib tanlov. Shu yerda yeysizmi yoki olib ketasizmi?"],
+ [1,"For here, please. How much is it?","Shu yerda, iltimos. Qancha bo'ladi?"],
+ [0,"That's seven dollars and fifty cents.","Yetti dollar ellik sent bo'ladi."],
+ [1,"Here you are. Thank you so much!","Mana, oling. Katta rahmat!"],
+ [0,"You're welcome. Enjoy your breakfast!","Arzimaydi. Nonushtangiz yoqimli bo'lsin!"]
+];
+// so'z: [asosiy tarjima, so'z turkumi, boshqa ma'nolar]
+const DICT={
+good:["yaxshi","sifat","xayrli, a'lo, foydali"],morning:["tong, ertalab","ot","ertalabki vaqt"],what:["nima","olmosh","qanday, qaysi"],
+can:["qila olmoq","modal fe'l","mumkin; (ot) banka, konserva"],i:["men","olmosh",""],get:["olmoq, olib bermoq","fe'l","bo'lmoq, yetib bormoq, tushunmoq"],
+for:["uchun","predlog","-ga, davomida"],you:["siz, sen","olmosh","sizlar"],today:["bugun","ravish","hozirgi kunda"],hi:["salom","undov",""],
+have:["ega bo'lmoq; olmoq","fe'l","bor bo'lmoq, yemoq/ichmoq"],a:["bir (artikl)","artikl",""],large:["katta","sifat","yirik, keng"],
+coffee:["kofe","ot","qahva"],please:["iltimos","ravish","marhamat"],sure:["albatta","ravish","ishonchli, aniq"],would:["…armidingiz (muloyim so'rov)","modal fe'l","-ardi"],
+like:["yoqtirmoq, xohlamoq","fe'l","(predlog) kabi, singari"],milk:["sut","ot",""],or:["yoki","bog'lovchi","yo"],sugar:["shakar","ot","qand"],
+just:["faqat, shunchaki","ravish","hozirgina; adolatli"],little:["oz, ozgina; kichik","sifat","kichkina"],no:["yo'q; -siz","yuklama","hech qanday"],
+anything:["biror narsa","olmosh","har qanday narsa"],else:["yana, boshqa","ravish","aks holda"],our:["bizning","olmosh",""],
+cakes:["tortlar, keklar","ot (ko'plik)","pirojniylar"],cake:["tort, kek","ot","pirog"],are:["(bo'lmoq fe'li) — …dir","fe'l",""],is:["(bo'lmoq fe'li) — …dir","fe'l",""],
+fresh:["yangi, toza","sifat","yangi uzilgan, salqin"],this:["bu","olmosh","shu"],oh:["oh, voy","undov",""],they:["ular","olmosh",""],
+look:["ko'rinmoq; qaramoq","fe'l","(ot) ko'rinish, nigoh"],delicious:["mazali","sifat","juda shirin, lazzatli"],"i'll":["men … qilaman (I will)","qisqartma",""],
+take:["olmoq","fe'l","olib ketmoq, qabul qilmoq"],piece:["bo'lak","ot","parcha, dona"],of:["-ning, -dan","predlog",""],chocolate:["shokolad","ot","shokoladli"],
+great:["ajoyib, zo'r","sifat","buyuk, katta"],choice:["tanlov","ot","tanlash"],that:["u, o'sha","olmosh","bu"],here:["bu yerda","ravish","mana"],
+to:["-ga","predlog","uchun"],go:["bormoq, ketmoq","fe'l","to go — olib ketish uchun"],how:["qanday","ravish","how much — qancha"],much:["ko'p","ravish","how much — qancha"],
+it:["u (narsa)","olmosh",""],"that's":["bu … (that is)","qisqartma",""],seven:["yetti","son",""],dollars:["dollar","ot (ko'plik)",""],and:["va","bog'lovchi","ham"],
+fifty:["ellik","son",""],cents:["sent","ot (ko'plik)",""],"you're":["siz … (you are)","qisqartma","you're welcome — arzimaydi"],welcome:["xush kelibsiz; arzimaydi","undov / sifat","qarshi olmoq"],
+enjoy:["rohatlanmoq, zavqlanmoq","fe'l","yoqtirmoq"],your:["sizning","olmosh",""],breakfast:["nonushta","ot",""],thank:["rahmat aytmoq","fe'l","thank you — rahmat"],so:["juda; shunday","ravish","shuning uchun"]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let words=store.get('tv-demo-words',{});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2000)}
+
+// vaqt jadvali
+let t0=0;const cues=LINES.map(([sp,text,tr])=>{const d=1.4+text.split(' ').length*0.42;const c={sp,text,tr,start:t0,end:t0+d};t0+=d+0.5;return c});
+const TOTAL=t0;
+
+// sahna (video o'rnida)
+function person(x,shirt,hair,flip){return `<g transform="translate(${x} 0)${flip?' scale(-1 1)':''}">
+<ellipse cx="0" cy="170" rx="34" ry="6" fill="#000" opacity=".25"/>
+<path d="M-30 172 Q-30 118 0 112 Q30 118 30 172Z" fill="${shirt}"/><path d="M-30 172 Q-30 118 0 112 L0 172Z" fill="#000" opacity=".12"/>
+<rect x="-7" y="98" width="14" height="16" rx="5" fill="#e0a77f"/>
+<circle cx="0" cy="84" r="20" fill="#f1bd94"/><path d="M-20 82 Q-20 60 0 60 Q22 60 21 84 Q14 70 -4 72 Q-14 74 -20 82Z" fill="${hair}"/>
+<circle cx="7" cy="86" r="2.2" fill="#1f2937"/><path d="M4 95 Q9 98 13 94" stroke="#9a3412" stroke-width="2" fill="none" class="mouth"/></g>`}
+function drawScene(speaker,talking){
+ const bub=speaker==null?'':`<g opacity="${talking?1:.0}"><path d="${speaker===0?'M70 18h70a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H96l-10 10 2-10H70a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z':'M180 18h70a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-18l2 10-10-10h-44a8 8 0 0 1-8-8V26a8 8 0 0 1 8-8z'}" fill="#fff"/>
+ <circle cx="${speaker===0?93:203}" cy="34" r="3" fill="#6366f1"/><circle cx="${speaker===0?105:215}" cy="34" r="3" fill="#6366f1"/><circle cx="${speaker===0?117:227}" cy="34" r="3" fill="#6366f1"/></g>`;
+ return `<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c4a2d"/><stop offset="1" stop-color="#4a2a17"/></linearGradient>
+ <linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".55"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></linearGradient></defs>
+ <rect width="320" height="180" fill="url(#w)"/>
+ <rect x="0" y="0" width="320" height="58" fill="#3a2214"/>
+ ${[40,120,200,280].map(x=>`<rect x="${x-24}" y="14" width="48" height="6" rx="2" fill="#2a170c"/><rect x="${x-18}" y="4" width="10" height="10" rx="2" fill="#f59e0b"/><rect x="${x-4}" y="6" width="8" height="8" rx="4" fill="#fafafa"/><rect x="${x+8}" y="3" width="9" height="11" rx="2" fill="#84cc16"/>`).join('')}
+ <path d="M150 0 L170 0 L230 180 L90 180Z" fill="url(#l)"/>
+ <circle cx="160" cy="2" r="7" fill="#fde68a"/>
+ ${person(85,'#16a34a','#3f2a1d',false)}${person(235,'#6366f1','#111827',true)}
+ <rect x="0" y="138" width="320" height="42" fill="#d6a46c"/><rect x="0" y="138" width="320" height="5" fill="#f0c48a"/>
+ <rect x="138" y="122" width="16" height="16" rx="3" fill="#fff"/><path d="M154 126 q7 0 7 5 q0 5 -7 5" stroke="#fff" stroke-width="2.5" fill="none"/><rect x="141" y="124" width="10" height="3" fill="#7c2d12"/>
+ <path d="M168 138 L196 138 L190 126 Z" fill="#7c2d12"/><path d="M190 126 L196 138 L196 133Z" fill="#fef3c7"/>
+ ${bub}
+ <text x="8" y="174" fill="#fff" font-size="9" opacity=".75" font-family="system-ui">${speaker==null?'':speaker===0?'Barista':'Mijoz'}</text>`;
+}
+$('thumb1').innerHTML=`<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">${drawScene(0,true)}</svg><span class="dur">1:${String(Math.round(TOTAL)).padStart(2,'0')}</span>`;
+
+// so'zlarga ajratish
+const key=w=>w.toLowerCase().replace(/’/g,"'").replace(/^[^a-z']+|[^a-z']+$/g,'');
+function renderLine(c){return c.text.split(/([A-Za-z’']+)/).map((p,i)=>i%2?`<span class="w${words[key(p)]?' saved':''}" data-w="${esc(p)}">${esc(p)}</span>`:esc(p)).join('')}
+
+// pleyer holati
+let t=0,playing=false,last=0,active=-1,speed=1,autoPaused=-1,raf=0;const SP=[0.5,0.75,1,1.25];
+const opt={tr:true,pause:false,loop:false,voice:true};
+function speak(text,rate){try{if(!opt.voice&&rate==null)return;const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=(rate||0.95)*speed;s.speak(u)}catch(e){}}
+function stopVoice(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function find(x){let a=-1;for(let i=0;i<cues.length;i++)if(cues[i].start<=x+0.02)a=i;return a}
+function frame(now){
+ if(!playing)return;
+ t+=(now-last)/1000*speed;last=now;
+ const c=cues[active];
+ if(c&&t>=c.end){
+  if(opt.loop){seek(active,true);return}
+  if(opt.pause&&autoPaused!==active){autoPaused=active;t=c.end;pause();return}
+ }
+ if(t>=TOTAL){t=TOTAL;pause();return}
+ const i=find(t);if(i!==active)setActive(i,true);
+ update();raf=requestAnimationFrame(frame);
+}
+function update(){
+ $('progBar').style.width=(t/TOTAL*100)+'%';
+ const c=cues[active];const talking=playing&&c&&t<c.end;
+ $('scene').innerHTML=drawScene(c?c.sp:null,talking);
+}
+function play(){if(playing)return;if(t>=TOTAL){t=0;active=-1}playing=true;last=performance.now();$('playBtn').textContent='❚❚';
+ const i=find(t);if(i!==active)setActive(i,true);else if(cues[i]&&t<cues[i].end-0.3&&t<=cues[i].start+0.2)speak(cues[i].text);
+ raf=requestAnimationFrame(frame)}
+function pause(){playing=false;cancelAnimationFrame(raf);$('playBtn').textContent='▶';stopVoice();update()}
+function seek(i,keep){if(!cues[i])return;autoPaused=-1;t=cues[i].start;active=-1;stopVoice();if(keep||playing){playing=false;play()}else{setActive(i,false);update()}}
+function setActive(i,say){
+ active=i;const c=cues[i];
+ $('curLine').innerHTML=c?renderLine(c):'<span class="muted">…</span>';
+ $('curTr').textContent=c&&opt.tr?c.tr:'';
+ document.querySelectorAll('.tline.on').forEach(e=>e.classList.remove('on'));
+ const el=document.querySelector(`.tline[data-i="${i}"]`);if(el)el.classList.add('on');
+ if(say&&c&&playing)speak(c.text);
+}
+function renderTranscript(){
+ $('transcript').innerHTML=cues.map((c,i)=>`<div class="tline${i===active?' on':''}" data-i="${i}"><div class="ts">0:${String(Math.floor(c.start)).padStart(2,'0')}</div><div><div class="tx">${renderLine(c)}</div><div class="tt">${opt.tr?esc(c.tr):''}</div></div></div>`).join('');
+}
+
+// so'z oynasi
+let sw=null,was=false;
+function openWord(el,c){
+ const w=el.dataset.w,k=key(w),d=DICT[k]||["—","",""];
+ document.querySelectorAll('.w.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+ was=playing;if(playing)pause();
+ sw={k,w:k,tr:d[0],ctx:c?c.text:'',ctxTr:c?c.tr:''};
+ $('swWord').textContent=k;$('swTr').textContent=d[0];
+ $('swAlt').innerHTML=(d[1]?`<div><b>${esc(d[1])}</b></div>`:'')+(d[2]?`<div>Boshqa ma'nolari: ${esc(d[2])}</div>`:'');
+ $('swCtx').innerHTML=c?esc(c.text)+`<br><span style="color:var(--yellow)">${esc(c.tr)}</span>`:'';
+ $('swSave').textContent=words[k]?'★':'☆';
+ $('sheet').classList.add('on');$('sheetBg').classList.add('on');
+}
+function closeSheet(){$('sheet').classList.remove('on');$('sheetBg').classList.remove('on');document.querySelectorAll('.w.sel').forEach(x=>x.classList.remove('sel'));if(was&&cur==='player'){autoPaused=active;play()}was=false;sw=null}
+function saveWords(){store.set('tv-demo-words',words);const n=Object.keys(words).length;$('wordCount').textContent=n||''}
+function marks(){document.querySelectorAll('.w').forEach(e=>e.classList.toggle('saved',!!words[key(e.dataset.w)]))}
+
+// lug'at va kartochkalar
+const LVL=['yangi',"o'rganilmoqda","o'rganilmoqda",'yaxshi','yaxshi','yodlandi'];
+function renderWords(){
+ const l=Object.entries(words).sort((a,b)=>b[1].added-a[1].added);
+ $('wordsList').innerHTML=l.length?l.map(([k,w])=>`<div class="wrow"><div class="a" data-say="${esc(w.w)}"><div class="ww">🇬🇧 ${esc(w.w)}</div><div class="wt">${esc(w.tr)}</div><div class="wc">${esc(w.ctx)}</div></div><span class="lvl">${LVL[Math.min(w.lvl,5)]}</span><button class="del" data-del="${esc(k)}" aria-label="O'chirish">✕</button></div>`).join('')
+ :`<div class="empty">Hali so'z saqlanmagan.<br>Darsni oching, subtitrdagi so'zni bosing va ☆ ni bosing.</div>`;
+}
+let deck=[],dp=0;
+function startCards(){const a=Object.entries(words);if(!a.length){toast("Avval lug'atga so'z qo'shing");return}deck=a.sort(()=>Math.random()-.5).slice(0,20);dp=0;show('cards');showCard()}
+function showCard(){
+ if(dp>=deck.length){$('cardFront').textContent='🎉 Barakalla!';$('cardBack').textContent='Mashq tugadi.';$('cardBack').classList.remove('hidden');$('cardProgress').textContent=deck.length+' / '+deck.length;return}
+ const w=deck[dp][1];$('cardFront').textContent=w.w;$('cardBack').innerHTML=esc(w.tr)+(w.ctx?`<small>${esc(w.ctx)}</small>`:'');$('cardBack').classList.add('hidden');$('cardProgress').textContent=(dp+1)+' / '+deck.length;
+}
+function rate(g){if(dp>=deck.length){show('words');return}const k=deck[dp][0];if(words[k]){words[k].lvl=g?Math.min(5,(words[k].lvl||0)+1):0;saveWords()}if(!g)deck.push(deck[dp]);dp++;showCard()}
+
+// sahifalar
+let cur='home',opened=false;
+function show(p){
+ if(p==='player'&&!opened){toast('Avval darsni tanlang');return}
+ if(cur==='player'&&p!=='player')pause();
+ cur=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+p));
+ document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===p||(p==='cards'&&b.dataset.tab==='words')));
+ $('tabbar').classList.toggle('hidden',p==='player');
+ if(p==='words')renderWords();
+ if(p==='player'){renderTranscript();update()}
+ window.scrollTo(0,0);
+}
+
+// hodisalar
+$('lessonCafe').onclick=()=>{opened=true;show('player');if(active<0){t=0;setActive(0,false);renderTranscript();update()}};
+document.querySelectorAll('.lesson.locked').forEach(e=>e.onclick=()=>toast("Bu dars faqat telefondagi ilovada"));
+document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('backBtn').onclick=()=>show('home');
+$('playBtn').onclick=()=>playing?pause():play();
+$('bPrev').onclick=()=>seek(Math.max(0,active-1),true);
+$('bNext').onclick=()=>seek(Math.min(cues.length-1,active+1),true);
+$('bReplay').onclick=()=>seek(Math.max(0,active),true);
+$('speedBtn').onclick=()=>{speed=SP[(SP.indexOf(speed)+1)%SP.length];$('speedBtn').textContent=speed+'x'};
+$('tgTr').onchange=e=>{opt.tr=e.target.checked;renderTranscript();setActive(active,false)};
+$('tgPause').onchange=e=>opt.pause=e.target.checked;
+$('tgLoop').onchange=e=>opt.loop=e.target.checked;
+$('tgVoice').onchange=e=>{opt.voice=e.target.checked;if(!opt.voice)stopVoice()};
+document.addEventListener('click',e=>{
+ const w=e.target.closest('.w');
+ if(w){e.stopPropagation();const l=w.closest('.tline');openWord(w,l?cues[+l.dataset.i]:cues[active]);return}
+ const tl=e.target.closest('.tline');if(tl){seek(+tl.dataset.i,true);return}
+ const d=e.target.closest('[data-del]');if(d){delete words[d.dataset.del];saveWords();renderWords();return}
+ const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say,0.85);
+});
+$('sheetBg').onclick=closeSheet;$('bClose').onclick=closeSheet;
+$('bSpeak').onclick=()=>sw&&speak(sw.w,0.8);
+$('swSave').onclick=()=>{if(!sw)return;if(words[sw.k]){delete words[sw.k];toast("Lug'atdan o'chirildi")}else{words[sw.k]={w:sw.w,tr:sw.tr,ctx:sw.ctx,added:Date.now(),lvl:0};toast("Lug'atga qo'shildi ★")}saveWords();$('swSave').textContent=words[sw.k]?'★':'☆';marks()};
+$('bCards').onclick=startCards;$('bCardsBack').onclick=()=>show('words');
+$('card').onclick=()=>$('cardBack').classList.toggle('hidden');
+$('bBad').onclick=()=>rate(false);$('bGood').onclick=()=>rate(true);
+saveWords();
+}
+</script>
+</body>
+</html>
