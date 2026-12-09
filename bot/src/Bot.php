@@ -75,6 +75,9 @@ final class Bot
                 case '/refund':
                     $this->adminRefund($userId, $args);
                     return;
+                case '/set_file':
+                    $this->adminSetFile($userId, $args);
+                    return;
             }
         }
         $this->sendWelcome($userId, (string)($from['first_name'] ?? ''));
@@ -167,8 +170,23 @@ final class Bot
             return;
         }
         $free = trim($m[3] ?? '') !== '';
-        $id = $this->store->upsertEpisode($seriesId, (int)$m[2], trim($m[4]), (string)$msg['video']['file_id'], !$free);
-        $this->tg->sendMessage($chatId, "✅ Saqlandi: seriya {$seriesId}, {$m[2]}-qism (" . ($free ? 'bepul' : 'premium') . "), ID {$id}");
+        $video = $msg['video'];
+        $id = $this->store->upsertEpisode($seriesId, (int)$m[2], trim($m[4]), (string)$video['file_id'], !$free);
+        $kind = $free ? 'bepul' : 'premium';
+        // Videoni serverga yuklab olish (Mini App ichida ko'rsatish uchun)
+        $size = (int)($video['file_size'] ?? 0);
+        $name = "ep{$id}.mp4";
+        $dir = rtrim((string)$this->cfg['video_dir'], '/');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0750, true);
+        }
+        if ($size > 0 && $size <= 20 * 1024 * 1024 && $this->tg->downloadFile((string)$video['file_id'], "{$dir}/{$name}")) {
+            $this->store->setVideoPath($id, $name);
+            $this->tg->sendMessage($chatId, "✅ Saqlandi va ilovaga yuklandi: seriya {$seriesId}, {$m[2]}-qism ({$kind}), ID {$id}");
+            return;
+        }
+        $this->tg->sendMessage($chatId, "⚠️ Qism saqlandi (ID {$id}), lekin video 20 MB dan katta — Telegram bot orqali yuklab bo'lmaydi.\n"
+            . "Faylni FTP orqali <code>video_dir</code> papkasiga <code>{$name}</code> nomi bilan yuklang va yuboring:\n<code>/set_file {$id} {$name}</code>");
     }
 
     private function adminAddSeries(int $chatId, string $args): void
@@ -219,12 +237,25 @@ final class Bot
         $this->tg->sendMessage($chatId, "✅ {$p['stars']} ⭐ qaytarildi, premium bekor qilindi.");
     }
 
+    /** /set_file QISM_ID fayl.mp4 — FTP orqali yuklangan videoni qismga bog'lash */
+    private function adminSetFile(int $chatId, string $args): void
+    {
+        [$id, $name] = array_pad(preg_split('/\s+/', $args, 2) ?: [], 2, '');
+        $path = rtrim((string)$this->cfg['video_dir'], '/') . '/' . $name;
+        if (!ctype_digit((string)$id) || !VideoLink::safeName($name) || !is_file($path)) {
+            $this->tg->sendMessage($chatId, "Foydalanish: <code>/set_file QISM_ID fayl.mp4</code> (fayl video_dir papkasida bo'lishi kerak)");
+            return;
+        }
+        $ok = $this->store->setVideoPath((int)$id, $name);
+        $this->tg->sendMessage($chatId, $ok ? "✅ {$id}-qismga video bog'landi." : "❌ {$id} ID li qism topilmadi.");
+    }
+
     private function termsText(): string
     {
         $d = (int)$this->cfg['premium_days'];
         return "📄 <b>Shartlar</b>\n\n"
             . "• Premium {$d} kun davomida barcha qismlarni ochadi, to'lov Telegram Stars orqali.\n"
-            . "• Videolarni boshqalarga yuborish va saqlash cheklangan.\n"
+            . "• Videolar faqat ilova ichida ko'riladi, havolalar shaxsiy va vaqtinchalik.\n"
             . "• Texnik muammo tufayli kontent ochilmasa, /paysupport orqali murojaat qiling — to'lov qaytariladi.";
     }
 
@@ -233,7 +264,7 @@ final class Bot
         $t = "/start — bosh menyu\n/premium — Premium sotib olish\n/paysupport — to'lov bo'yicha yordam\n/terms — shartlar";
         if ($admin) {
             $t .= "\n\n<b>Admin:</b>\n/add_series Nomi | Tavsif | rasm_URL\n/series — seriyalar\n"
-                . "Video + izoh: <code>#qism SERIYA RAQAM [bepul] Nomi</code>\n/stats — statistika\n/refund TO'LOV_ID";
+                . "Video + izoh: <code>#qism SERIYA RAQAM [bepul] Nomi</code>\n/set_file QISM_ID fayl.mp4 — katta videoni bog'lash\n/stats — statistika\n/refund TO'LOV_ID";
         }
         return $t;
     }

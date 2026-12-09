@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS episodes (
     series_id  INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
     number     INTEGER NOT NULL,
     title      TEXT NOT NULL DEFAULT '',
-    file_id    TEXT NOT NULL,                   -- Telegram video file_id
+    file_id    TEXT NOT NULL DEFAULT '',        -- Telegram video file_id (ixtiyoriy)
+    video_path TEXT NOT NULL DEFAULT '',        -- serverdagi fayl nomi (video_dir ichida)
     is_premium INTEGER NOT NULL DEFAULT 1,
     views      INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
@@ -59,5 +60,10 @@ CREATE TABLE IF NOT EXISTS payments (
     created_at         INTEGER NOT NULL
 );
 SQL);
+        // Eski bazalar uchun: video_path ustunini qo'shish
+        $cols = array_column($pdo->query('PRAGMA table_info(episodes)')->fetchAll(), 'name');
+        if (!in_array('video_path', $cols, true)) {
+            $pdo->exec("ALTER TABLE episodes ADD COLUMN video_path TEXT NOT NULL DEFAULT ''");
+        }
     }
 }

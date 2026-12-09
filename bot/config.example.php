@@ -14,6 +14,9 @@ return [
     'admins'         => [123456789],
     // SQLite bazasi joyi (public papkadan tashqarida bo'lsin)
     'db_path'        => __DIR__ . '/data/bot.sqlite',
+    // Videolar saqlanadigan papka (public'dan TASHQARIDA bo'lsin) va havolalarni imzolash uchun maxfiy so'z
+    'video_dir'      => __DIR__ . '/data/videos',
+    'stream_secret'  => 'boshqa-uzun-tasodifiy-satr',
     // Premium narxi (Telegram Stars) va muddati (kun)
     'premium_price_stars' => 100,
     'premium_days'        => 30,

@@ -10,7 +10,7 @@ file_put_contents($cfgPath, '<?php return ' . var_export([
     'bot_token' => '123456:TEST', 'bot_username' => 'test_bot', 'webhook_secret' => 'sec',
     'webapp_url' => 'https://example.com/webapp/', 'admins' => [1], 'db_path' => "$tmp/bot.sqlite",
     'premium_price_stars' => 100, 'premium_days' => 30, 'support_contact' => '@support',
-    'instagram_url' => 'https://instagram.com/x',
+    'instagram_url' => 'https://instagram.com/x', 'video_dir' => "$tmp/videos", 'stream_secret' => 'ss',
 ], true) . ';');
 putenv("BOT_CONFIG=$cfgPath");
 
@@ -58,12 +58,21 @@ check("admin seriya qo'shadi", count($store->seriesList()) === 1);
 $bot->handle($msg(42, '/add_series Hack'));
 check("oddiy foydalanuvchi seriya qo'sha olmaydi", count($store->seriesList()) === 1);
 
-$vid = fn(string $cap) => $msg(1, '', ['video' => ['file_id' => 'FILE_' . md5($cap)], 'caption' => $cap]);
+$vid = fn(string $cap, int $size = 5000000) => $msg(1, '', ['video' => ['file_id' => 'FILE_' . md5($cap), 'file_size' => $size], 'caption' => $cap]);
 $bot->handle($vid('#qism 1 1 bepul Qirolning o\'limi'));
 $bot->handle($vid('#qism 1 2 Chaqaloq'));
 $eps = $store->episodes(1);
 check("admin video orqali 2 ta qism qo'shadi", count($eps) === 2);
 check("1-qism bepul, 2-qism premium", (int)$eps[0]['is_premium'] === 0 && (int)$eps[1]['is_premium'] === 1);
+check("kichik video serverga yuklab olindi", is_file("$tmp/videos/ep1.mp4") && $store->episode(1)['video_path'] === 'ep1.mp4');
+$bot->handle($vid('#qism 1 3 Katta', 50 * 1024 * 1024));
+$big = $store->episodes(1)[2];
+check("20 MB dan katta video yuklanmaydi, qism 'tayyor emas'", !(bool)$big['ready']);
+file_put_contents("$tmp/videos/ftp3.mp4", 'x');
+$bot->handle($msg(1, "/set_file {$big['id']} ftp3.mp4"));
+check("/set_file FTP faylni bog'laydi", $store->episode((int)$big['id'])['video_path'] === 'ftp3.mp4');
+$bot->handle($msg(1, "/set_file {$big['id']} ../config.php"));
+check("/set_file xavfli yo'lni rad etadi", $store->episode((int)$big['id'])['video_path'] === 'ftp3.mp4');
 $bot->handle($vid('#qism 9 1 Xato'));
 check("mavjud bo'lmagan seriyaga qism qo'shilmaydi", count($store->episodes(9)) === 0);
 
@@ -86,10 +95,19 @@ $bot->handle($msg(1, '/refund CH1'));
 check("admin to'lovni qaytaradi va premium bekor bo'ladi", !$store->isPremium(42) && (int)$store->payment('CH1')['refunded'] === 1);
 check("refundStarPayment chaqirildi", in_array('refundStarPayment', array_column($tg->sent, 0), true));
 
+echo "Video havolalari\n";
+$link = VideoLink::make(5, 42, 'ss', 60);
+parse_str(parse_url($link, PHP_URL_QUERY), $q);
+check("imzolangan havola tekshiruvdan o'tadi", VideoLink::verify(5, 42, (int)$q['x'], $q['s'], 'ss'));
+check("boshqa foydalanuvchi uchun ishlamaydi", !VideoLink::verify(5, 43, (int)$q['x'], $q['s'], 'ss'));
+check("boshqa qism uchun ishlamaydi", !VideoLink::verify(6, 42, (int)$q['x'], $q['s'], 'ss'));
+check("muddati o'tgani ishlamaydi", !VideoLink::verify(5, 42, time() - 1, VideoLink::sign(5, 42, time() - 1, 'ss'), 'ss'));
+
 $s = $store->stats();
 check("statistika: 1 foydalanuvchi, manba ig", $s['users'] >= 1 && $s['sources'][0]['source'] === 'ig');
 
 echo $fails ? "\n$fails ta test o'tmadi\n" : "\nHamma testlar o'tdi ✅\n";
+array_map('unlink', glob("$tmp/videos/*") ?: []); @rmdir("$tmp/videos");
 array_map('unlink', glob("$tmp/*"));
 @rmdir($tmp);
 exit($fails ? 1 : 0);

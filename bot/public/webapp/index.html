@@ -38,6 +38,19 @@
       </div>
       <div id="episodes" class="list"></div>
     </section>
+
+    <section id="playerView" class="hidden">
+      <div class="player-box">
+        <video id="player" controls playsinline preload="metadata"
+               controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+      </div>
+      <h2 id="playerTitle"></h2>
+      <p id="playerSub" class="muted"></p>
+      <div class="player-actions">
+        <button id="prevBtn" class="btn ghost">← Oldingi</button>
+        <button id="nextBtn" class="btn accent">Keyingi qism →</button>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast hidden"></div>

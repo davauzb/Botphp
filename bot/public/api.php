@@ -57,6 +57,7 @@ switch ((string)($req['action'] ?? '')) {
         $eps = array_map(fn($e) => [
             'id' => (int)$e['id'], 'number' => (int)$e['number'], 'title' => $e['title'],
             'premium' => (bool)$e['is_premium'], 'locked' => (bool)$e['is_premium'] && !$premium,
+            'ready' => (bool)$e['ready'],
         ], $store->episodes((int)($req['series_id'] ?? 0)));
         reply(['episodes' => $eps]);
 
@@ -68,19 +69,15 @@ switch ((string)($req['action'] ?? '')) {
         if ((int)$ep['is_premium'] === 1 && !$premium) {
             reply(['error' => 'premium', 'need_premium' => true], 402);
         }
-        // Videoni bot chatiga yuboramiz: forward/saqlash taqiqlangan (protect_content)
-        $res = app_tg()->call('sendVideo', [
-            'chat_id' => $userId,
-            'video' => $ep['file_id'],
-            'caption' => "🎬 {$ep['series_title']} — {$ep['number']}-qism" . ($ep['title'] !== '' ? "\n{$ep['title']}" : ''),
-            'protect_content' => true,
-            'supports_streaming' => true,
-        ]);
-        if (empty($res['ok'])) {
-            reply(['error' => 'Video yuborilmadi. Botga /start yozib, qaytadan urinib ko\'ring.'], 502);
+        if ((string)$ep['video_path'] === '') {
+            reply(['error' => 'Bu qism hali tayyorlanmoqda'], 409);
         }
         $store->countView((int)$ep['id']);
-        reply(['ok' => true]);
+        reply([
+            'url' => VideoLink::make((int)$ep['id'], $userId, (string)$cfg['stream_secret']),
+            'title' => "{$ep['series_title']} — {$ep['number']}-qism",
+            'subtitle' => $ep['title'],
+        ]);
 
     case 'invoice':
         $bot = new Bot($cfg, app_tg(), $store);

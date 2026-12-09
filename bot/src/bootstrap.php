@@ -5,6 +5,7 @@ require_once __DIR__ . '/Db.php';
 require_once __DIR__ . '/Telegram.php';
 require_once __DIR__ . '/WebAppAuth.php';
 require_once __DIR__ . '/Store.php';
+require_once __DIR__ . '/VideoLink.php';
 
 function app_config(): array
 {

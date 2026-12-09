@@ -42,6 +42,27 @@ final class Telegram
         return $res;
     }
 
+    /** Bot API orqali faylni yuklab oladi (Telegram cheklovi: 20 MB). Muvaffaqiyatli bo'lsa true. */
+    public function downloadFile(string $fileId, string $dest): bool
+    {
+        if (getenv('TG_DRY_RUN') === '1') {
+            $this->sent[] = ['getFile', ['file_id' => $fileId]];
+            return file_put_contents($dest, 'test-video') !== false;
+        }
+        $res = $this->call('getFile', ['file_id' => $fileId]);
+        $path = $res['result']['file_path'] ?? null;
+        if (!is_string($path)) {
+            return false;
+        }
+        $in = @fopen("https://api.telegram.org/file/bot{$this->token}/{$path}", 'rb');
+        if (!$in) {
+            return false;
+        }
+        $ok = file_put_contents($dest, $in) !== false;
+        fclose($in);
+        return $ok;
+    }
+
     public function sendMessage(int $chatId, string $text, array $extra = []): array
     {
         return $this->call('sendMessage', ['chat_id' => $chatId, 'text' => $text, 'parse_mode' => 'HTML'] + $extra);

@@ -105,9 +105,16 @@ final class Store
         return (int)$st->fetchColumn();
     }
 
+    public function setVideoPath(int $episodeId, string $fileName): bool
+    {
+        $st = $this->db->prepare('UPDATE episodes SET video_path = ? WHERE id = ?');
+        $st->execute([$fileName, $episodeId]);
+        return $st->rowCount() === 1;
+    }
+
     public function episodes(int $seriesId): array
     {
-        $st = $this->db->prepare('SELECT id, number, title, is_premium, views FROM episodes WHERE series_id = ? ORDER BY number');
+        $st = $this->db->prepare("SELECT id, number, title, is_premium, views, video_path != '' AS ready FROM episodes WHERE series_id = ? ORDER BY number");
         $st->execute([$seriesId]);
         return $st->fetchAll();
     }

@@ -4,6 +4,8 @@
   const $ = (id) => document.getElementById(id);
   let me = null;
   let currentSeries = null;
+  let episodesCache = [];
+  let currentIndex = -1;
 
   if (tg) {
     tg.ready();
@@ -26,8 +28,13 @@
         { id: 1, title: 'Oxiridan keyingi boshlanish', description: 'Qirol o\'ldi... va chaqaloq bo\'lib qayta tug\'ildi!', cover_url: 'demo/c1.jpg', episode_count: 5 },
         { id: 2, title: 'Afsonaviy buyum qo\'lga kiritildi', description: 'D-darajali jangchi va sirli tizim.', cover_url: 'demo/c2.jpg', episode_count: 3 },
       ] };
-      case 'episodes': return { episodes: demoEpisodes[extra.series_id].map(([n, t, p], i) => ({ id: extra.series_id * 100 + n, number: n, title: t, premium: p, locked: p && !premium })) };
-      case 'watch': return { ok: true };
+      case 'episodes': return { episodes: demoEpisodes[extra.series_id].map(([n, t, p], i) => ({ id: extra.series_id * 100 + n, number: n, title: t, premium: p, locked: p && !premium, ready: true })) };
+      case 'watch': {
+        const e = extra.episode_id;
+        const sid = Math.floor(e / 100), n = e % 100;
+        const ep = demoEpisodes[sid].find(([num]) => num === n);
+        return { url: 'webapp/demo/clip.mp4', title: (sid === 1 ? 'Oxiridan keyingi boshlanish' : 'Afsonaviy buyum') + ' — ' + n + '-qism', subtitle: ep ? ep[1] : '' };
+      }
       case 'invoice': return { url: 'demo' };
     }
   }
@@ -104,31 +111,60 @@
 
   async function loadEpisodes() {
     const { episodes } = await api('episodes', { series_id: currentSeries.id });
+    episodesCache = episodes;
     const box = $('episodes');
     box.innerHTML = episodes.length ? '' : '<p class="muted">Qismlar tez orada qo\'shiladi.</p>';
     for (const e of episodes) {
       const el = document.createElement('div');
       el.className = 'ep' + (e.locked ? ' locked' : '');
-      const tag = !e.premium ? '<span class="tag free">Bepul</span>' : (e.locked ? '<span class="tag">🔒 Premium</span>' : '<span class="tag">⭐</span>');
+      const tag = !e.ready ? '<span class="tag soon">Tez orada</span>'
+        : !e.premium ? '<span class="tag free">Bepul</span>' : (e.locked ? '<span class="tag">🔒 Premium</span>' : '<span class="tag">⭐</span>');
       el.innerHTML = `<span class="num">${e.number}</span><span class="title">${esc(e.title || e.number + '-qism')}</span>${tag}`;
-      el.onclick = () => watch(e);
+      el.onclick = () => watch(episodes.indexOf(e));
       box.appendChild(el);
     }
   }
 
+  function stopPlayer() {
+    const v = $('player');
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+  }
+
   function backToCatalog() {
+    // pleyerdan — seriyaga, seriyadan — katalogga
+    if (!$('playerView').classList.contains('hidden')) {
+      stopPlayer();
+      $('playerView').classList.add('hidden');
+      $('seriesView').classList.remove('hidden');
+      return loadEpisodes();
+    }
     $('seriesView').classList.add('hidden');
     $('catalogView').classList.remove('hidden');
     if (tg) tg.BackButton.hide();
   }
 
-  async function watch(e) {
+  async function watch(i) {
+    const e = episodesCache[i];
+    if (!e) return;
+    if (!e.ready) return toast('Bu qism tez orada qo\'shiladi');
     if (e.locked) return buy();
     try {
-      await api('watch', { episode_id: e.id });
-      if (tg) tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
-      toast('🎬 Video bot chatiga yuborildi!');
-      if (tg) setTimeout(() => tg.close(), 1200);
+      const r = await api('watch', { episode_id: e.id });
+      currentIndex = i;
+      const v = $('player');
+      v.src = new URL(r.url, new URL(API, location.href)).href;
+      $('playerTitle').textContent = r.title;
+      $('playerSub').textContent = r.subtitle || '';
+      $('seriesView').classList.add('hidden');
+      $('catalogView').classList.add('hidden');
+      $('playerView').classList.remove('hidden');
+      $('prevBtn').disabled = i <= 0;
+      $('nextBtn').disabled = i >= episodesCache.length - 1;
+      window.scrollTo(0, 0);
+      if (tg) tg.BackButton.show();
+      v.play().catch(() => {});
     } catch (err) {
       if (err.data && err.data.need_premium) return buy();
       toast(err.message);
@@ -168,6 +204,10 @@
   }
 
   async function init() {
+    $('player').addEventListener('contextmenu', (ev) => ev.preventDefault());
+    $('player').addEventListener('ended', () => { if (currentIndex < episodesCache.length - 1) toast('Keyingi qism uchun «Keyingi qism →» ni bosing'); });
+    $('prevBtn').onclick = () => { stopPlayer(); watch(currentIndex - 1); };
+    $('nextBtn').onclick = () => { stopPlayer(); watch(currentIndex + 1); };
     if (DEMO) {
       $('buyBtn').onclick = buy;
       document.addEventListener('keydown', (e) => e.key === 'Escape' && backToCatalog());

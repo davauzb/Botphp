@@ -51,6 +51,14 @@ h2 { margin: 12px 0; font-size: 18px; }
 .ep .tag { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,133,20,.15); color: var(--accent); }
 .ep .tag.free { background: rgba(80,200,120,.15); color: #50c878; }
 .ep.locked { opacity: .75; }
+.ep .tag.soon { background: rgba(140,140,160,.15); color: var(--muted); }
+.player-box { margin: 4px -16px 0; background: #000; height: min(70vh, 640px); display: flex; justify-content: center; }
+.player-box video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.player-actions { display: flex; gap: 10px; margin-top: 8px; }
+.player-actions .btn { flex: 1; }
+.btn.ghost { background: var(--bg2); color: var(--text); }
+.btn.accent { background: var(--accent); color: #fff; }
+.btn:disabled { opacity: .4; }
 .toast {
   position: fixed; left: 16px; right: 16px; bottom: 20px; padding: 12px 14px; border-radius: 12px;
   background: #222; color: #fff; text-align: center; z-index: 5;
