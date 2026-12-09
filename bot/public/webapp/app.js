@@ -10,7 +10,33 @@
     tg.expand();
   }
 
+  // Demo rejim: Telegram'dan tashqarida ?demo=1 bilan ochilsa, server o'rniga namunaviy ma'lumotlar
+  const DEMO = !(tg && tg.initData) && new URLSearchParams(location.search).has('demo');
+  const demoState = { premium: false };
+  const demoEpisodes = {
+    1: [[1, 'Qirol qayta tug\'ildi', false], [2, 'Kechasi beshikdan qochish', false], [3, 'Sehr sirlari', true],
+        [4, 'Onaning kundaligi', true], [5, 'Otasining sehri', true]],
+    2: [[1, 'Ragnarok boshlandi', false], [2, 'Qora libosli jangchi', true], [3, 'Jeon kim?', true]],
+  };
+  function demoApi(action, extra) {
+    const premium = demoState.premium;
+    switch (action) {
+      case 'me': return { id: 1, name: 'Demo', premium, premium_until: premium ? Date.now() / 1000 + 30 * 86400 : null, price_stars: 100, premium_days: 30 };
+      case 'catalog': return { series: [
+        { id: 1, title: 'Oxiridan keyingi boshlanish', description: 'Qirol o\'ldi... va chaqaloq bo\'lib qayta tug\'ildi!', cover_url: 'demo/c1.jpg', episode_count: 5 },
+        { id: 2, title: 'Afsonaviy buyum qo\'lga kiritildi', description: 'D-darajali jangchi va sirli tizim.', cover_url: 'demo/c2.jpg', episode_count: 3 },
+      ] };
+      case 'episodes': return { episodes: demoEpisodes[extra.series_id].map(([n, t, p], i) => ({ id: extra.series_id * 100 + n, number: n, title: t, premium: p, locked: p && !premium })) };
+      case 'watch': return { ok: true };
+      case 'invoice': return { url: 'demo' };
+    }
+  }
+
   async function api(action, extra = {}) {
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 150));
+      return demoApi(action, extra);
+    }
     const res = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -110,6 +136,14 @@
   }
 
   async function buy() {
+    if (DEMO) {
+      if (!confirm('Demo: 100 ⭐ evaziga 30 kunlik Premium sotib olinsinmi?')) return;
+      demoState.premium = true;
+      me = await api('me');
+      renderStatus();
+      if (currentSeries) loadEpisodes();
+      return toast('✅ Premium faollashdi! (demo)');
+    }
     try {
       const { url } = await api('invoice');
       if (!tg) return (window.location.href = url);
@@ -134,6 +168,14 @@
   }
 
   async function init() {
+    if (DEMO) {
+      $('buyBtn').onclick = buy;
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && backToCatalog());
+      document.querySelector('.brand').onclick = backToCatalog;
+      me = await api('me');
+      renderStatus();
+      return loadCatalog();
+    }
     if (!tg || !tg.initData) {
       $('status').textContent = '';
       $('catalog').innerHTML = '<p class="muted">Bu ilovani Telegram bot orqali oching.</p>';

@@ -1,3 +1,4 @@
 bot/config.php
 bot/data/
 !bot/data/.gitkeep
+bot/public/webapp/demo/
