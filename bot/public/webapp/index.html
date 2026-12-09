@@ -3,57 +3,146 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
   <title>Manga UZ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">👑 Manga UZ</div>
-    <div id="status" class="status">…</div>
+  <header class="topbar">
+    <button class="logo" id="logo" aria-label="Bosh sahifa"><span class="crown">👑</span> Manga UZ</button>
+    <button class="chip" id="chip" hidden></button>
   </header>
 
-  <section id="premiumBanner" class="banner hidden">
-    <div>
-      <b>⭐ Premium</b>
-      <span id="bannerText">Barcha qismlarni cheklovsiz ko'ring</span>
-    </div>
-    <button id="buyBtn" class="btn">Sotib olish</button>
-  </section>
-
-  <main>
-    <section id="catalogView">
-      <h2>Seriyalar</h2>
-      <div id="catalog" class="grid"></div>
-      <p id="emptyCatalog" class="muted hidden">Hozircha seriyalar yo'q. Tez orada!</p>
+  <main id="views">
+    <!-- Bosh sahifa -->
+    <section id="v-home" class="view">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" placeholder="Seriya qidirish" autocomplete="off" enterkeyhint="search">
+      </label>
+      <div id="continueBox" hidden>
+        <h2 class="h">Davom ettirish</h2>
+        <div id="continue" class="rail"></div>
+      </div>
+      <div id="promo" class="promo" hidden>
+        <div>
+          <b>⭐ Premium</b>
+          <span id="promoText">Barcha qismlar ochiladi</span>
+        </div>
+        <button class="btn light" id="promoBtn">Ochish</button>
+      </div>
+      <h2 class="h">Seriyalar</h2>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="empty" hidden></p>
     </section>
 
-    <section id="seriesView" class="hidden">
-      <div class="series-head">
-        <img id="seriesCover" alt="">
-        <div>
-          <h2 id="seriesTitle"></h2>
-          <p id="seriesDesc" class="muted"></p>
+    <!-- Seriya -->
+    <section id="v-series" class="view" hidden>
+      <div class="hero">
+        <div class="hero-bg" id="heroBg"></div>
+        <div class="hero-in">
+          <div class="cover big" id="sCover"></div>
+          <div class="hero-text">
+            <h1 id="sTitle"></h1>
+            <p id="sMeta" class="meta"></p>
+          </div>
         </div>
       </div>
-      <div id="episodes" class="list"></div>
+      <p id="sDesc" class="desc"></p>
+      <div class="actions">
+        <button class="btn accent grow" id="playBtn">▶ Boshlash</button>
+        <button class="btn ghost" id="followBtn">🔔 Kuzatish</button>
+      </div>
+      <h2 class="h">Qismlar</h2>
+      <div id="eps" class="list"></div>
     </section>
 
-    <section id="playerView" class="hidden">
-      <div class="player-box">
-        <video id="player" controls playsinline preload="metadata"
+    <!-- Pleyer -->
+    <section id="v-player" class="view" hidden>
+      <div class="stage">
+        <video id="video" playsinline controls preload="metadata"
                controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+        <div class="wm" id="wm" aria-hidden="true"></div>
+        <div class="upnext" id="upnext" hidden>
+          <p>Keyingi qism</p>
+          <div class="count" id="count">5</div>
+          <div class="row">
+            <button class="btn light" id="upGo">Hozir ko'rish</button>
+            <button class="btn ghost" id="upCancel">Bekor</button>
+          </div>
+        </div>
       </div>
-      <h2 id="playerTitle"></h2>
-      <p id="playerSub" class="muted"></p>
-      <div class="player-actions">
-        <button id="prevBtn" class="btn ghost">← Oldingi</button>
-        <button id="nextBtn" class="btn accent">Keyingi qism →</button>
+      <h1 class="ptitle" id="pTitle"></h1>
+      <p class="meta" id="pSub"></p>
+      <div class="actions">
+        <button class="btn ghost grow" id="prevBtn">← Oldingi</button>
+        <button class="btn accent grow" id="nextBtn">Keyingi →</button>
       </div>
+      <label class="toggle"><input type="checkbox" id="autoplay" checked> Keyingi qismga avtomatik o'tish</label>
+    </section>
+
+    <!-- Kuzatuv -->
+    <section id="v-follow" class="view" hidden>
+      <h2 class="h">Kuzatilayotgan seriyalar</h2>
+      <p class="hint">Yangi qism chiqishi bilan bot sizga xabar yuboradi.</p>
+      <div id="fgrid" class="grid"></div>
+      <p id="fempty" class="empty" hidden>Hali hech narsa kuzatmayapsiz. Seriya sahifasida «🔔 Kuzatish» ni bosing.</p>
+    </section>
+
+    <!-- Profil -->
+    <section id="v-profile" class="view" hidden>
+      <div class="card profile">
+        <div class="avatar" id="avatar"></div>
+        <div>
+          <b id="pName"></b>
+          <span class="meta" id="pId"></span>
+        </div>
+      </div>
+      <div class="card plan" id="plan"></div>
+      <div class="card links">
+        <a id="supportLink" href="#">💬 Yordam va to'lov savollari</a>
+        <button id="termsBtn">📄 Foydalanish shartlari</button>
+      </div>
+      <p class="hint small">To'lovlar Telegram Stars orqali xavfsiz amalga oshiriladi.</p>
     </section>
   </main>
 
-  <div id="toast" class="toast hidden"></div>
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="home" class="on"><span>🏠</span>Asosiy</button>
+    <button data-tab="follow"><span>🔔</span>Kuzatuv</button>
+    <button data-tab="profile"><span>👤</span>Profil</button>
+  </nav>
+
+  <!-- Premium oynasi -->
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="grab"></div>
+    <div class="sheet-star">⭐</div>
+    <h2 id="sheetTitle">Premium</h2>
+    <ul class="perks">
+      <li>Barcha seriyalarning barcha qismlari</li>
+      <li>Yangi qismlar chiqishi bilan darhol</li>
+      <li>Ko'rishni istalgan joydan davom ettirish</li>
+    </ul>
+    <button class="btn accent wide" id="payBtn">⭐ 100 bilan ochish</button>
+    <button class="btn text wide" id="sheetClose">Keyinroq</button>
+    <p class="hint small" id="sheetNote"></p>
+  </div>
+
+  <div class="sheet" id="terms" role="dialog" aria-modal="true" hidden>
+    <div class="grab"></div>
+    <h2>Foydalanish shartlari</h2>
+    <ul class="plain">
+      <li>Premium tanlangan muddat davomida barcha qismlarni ochadi. To'lov Telegram Stars orqali.</li>
+      <li>Videolar faqat ilova ichida ko'riladi. Ko'rish havolalari shaxsiy va vaqtinchalik.</li>
+      <li>Videolarni yozib olib tarqatish taqiqlanadi, bunday hisoblar bloklanadi.</li>
+      <li>Kontent ochilmasa, yordam bo'limiga yozing — to'lov qaytariladi.</li>
+    </ul>
+    <button class="btn ghost wide" id="termsClose">Yopish</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
   <script src="app.js"></script>
 </body>
 </html>

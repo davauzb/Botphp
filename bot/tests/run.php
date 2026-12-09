@@ -95,6 +95,44 @@ $bot->handle($msg(1, '/refund CH1'));
 check("admin to'lovni qaytaradi va premium bekor bo'ladi", !$store->isPremium(42) && (int)$store->payment('CH1')['refunded'] === 1);
 check("refundStarPayment chaqirildi", in_array('refundStarPayment', array_column($tg->sent, 0), true));
 
+echo "Xavfsizlik va qulaylik\n";
+$bot->handle($msg(1, '/ban 42'));
+check("admin foydalanuvchini bloklaydi", $store->isBanned(42));
+$before = count($tg->sent);
+$bot->handle($msg(42, '/help'));
+check("bloklangan foydalanuvchiga bot javob bermaydi", count($tg->sent) === $before);
+$bot->handle($msg(1, '/unban 42'));
+check("/unban blokdan chiqaradi", !$store->isBanned(42));
+$bot->handle($msg(1, '/ban 1'));
+check("admin o'zini bloklay olmaydi", !$store->isBanned(1));
+$ok = true;
+for ($i = 0; $i < 5; $i++) { $ok = $store->rateHit('t:x', 3, 60); }
+check("rate limit 3 tadan keyin to'xtatadi", $ok === false);
+check("boshqa bucket ta'sirlanmaydi", $store->rateHit('t:y', 3, 60));
+
+$store->touchUser(['id' => 77, 'first_name' => 'F']);
+$store->setFollow(77, 1, true);
+$store->setFollow(42, 1, true);
+check("kuzatuvchilar ro'yxati", count($store->followers(1)) === 2);
+$sentBefore = count($tg->sent);
+$bot->handle($vid('#qism 1 4 Yangi qism'));
+$notes = array_filter(array_slice($tg->sent, $sentBefore), fn($c) => $c[0] === 'sendMessage' && str_contains($c[1]['text'], '4-qism chiqdi'));
+check("yangi qismda kuzatuvchilarga xabar ketadi (2 ta)", count($notes) === 2);
+$sentBefore = count($tg->sent);
+$bot->handle($vid('#qism 1 4 Yangi qism (tahrir)'));
+$notes = array_filter(array_slice($tg->sent, $sentBefore), fn($c) => str_contains($c[1]['text'] ?? '', 'chiqdi'));
+check("mavjud qism yangilanganda qayta xabar ketmaydi", count($notes) === 0);
+$store->setFollow(77, 1, false);
+check("kuzatishni bekor qilish", count($store->followers(1)) === 1);
+
+$e1 = (int)$store->episodes(1)[0]['id'];
+$store->saveProgress(42, $e1, 120.5, 300);
+check("ko'rish joyi saqlanadi va davom ettiriladi", abs($store->progressOf(42, $e1) - 120.5) < 0.01);
+check("'Davom ettirish' ro'yxatida chiqadi", count($store->continueWatching(42)) === 1);
+$store->saveProgress(42, $e1, 298, 300);
+check("oxirigacha ko'rilgani boshidan boshlanadi", $store->progressOf(42, $e1) === 0.0);
+check("audit jurnaliga yoziladi", (int)app_db()->query("SELECT COUNT(*) FROM audit_log WHERE action IN ('ban','unban','refund')")->fetchColumn() >= 3);
+
 echo "Video havolalari\n";
 $link = VideoLink::make(5, 42, 'ss', 60);
 parse_str(parse_url($link, PHP_URL_QUERY), $q);
@@ -104,7 +142,7 @@ check("boshqa qism uchun ishlamaydi", !VideoLink::verify(6, 42, (int)$q['x'], $q
 check("muddati o'tgani ishlamaydi", !VideoLink::verify(5, 42, time() - 1, VideoLink::sign(5, 42, time() - 1, 'ss'), 'ss'));
 
 $s = $store->stats();
-check("statistika: 1 foydalanuvchi, manba ig", $s['users'] >= 1 && $s['sources'][0]['source'] === 'ig');
+check("statistika: foydalanuvchilar va 'ig' manbasi hisoblanadi", $s['users'] >= 2 && in_array('ig', array_column($s['sources'], 'source'), true));
 
 echo $fails ? "\n$fails ta test o'tmadi\n" : "\nHamma testlar o'tdi ✅\n";
 array_map('unlink', glob("$tmp/videos/*") ?: []); @rmdir("$tmp/videos");

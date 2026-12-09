@@ -17,10 +17,18 @@ if (!VideoLink::verify($ep, $uid, $exp, $sig, (string)$cfg['stream_secret'])) {
     http_response_code(403);
     exit('Havola eskirgan. Ilovani qaytadan oching.');
 }
-$row = app_store()->episode($ep);
+$store = app_store();
+$row = $store->episode($ep);
 if (!$row || !VideoLink::safeName((string)$row['video_path'])) {
     http_response_code(404);
     exit;
+}
+// Havola berilganidan keyin ham holatni qayta tekshiramiz: bloklangan yoki premium muddati
+// tugagan (yoki to'lov qaytarilgan) foydalanuvchi videoni davom ettira olmaydi.
+$u = $store->user($uid);
+if (!$u || (int)($u['banned'] ?? 0) === 1 || ((int)$row['is_premium'] === 1 && (int)$u['premium_until'] <= time())) {
+    http_response_code(403);
+    exit('Kirish huquqi yo\'q.');
 }
 $path = rtrim((string)$cfg['video_dir'], '/') . '/' . $row['video_path'];
 if (!is_file($path)) {
@@ -55,6 +63,8 @@ header('Content-Length: ' . ($end - $start + 1));
 header('Content-Disposition: inline');
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header('Cross-Origin-Resource-Policy: same-origin');
 
 $fh = fopen($path, 'rb');
 fseek($fh, $start);

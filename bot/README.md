@@ -5,12 +5,22 @@ birinchi qismlar bepul, qolganlari **Premium** (to'lov **Telegram Stars ⭐** or
 
 ## Imkoniyatlar
 
-- **Mini App**: seriyalar katalogi (muqova bilan), qismlar ro'yxati, 🔒 qulflangan qismlar, Premium holati.
-- **To'lov**: Telegram Stars (`XTR`) — raqamli kontent uchun Telegram talab qiladigan usul. Premium N kunga beriladi, qayta sotib olinsa muddat ustiga qo'shiladi.
-- **Kontent himoyasi**: video foydalanuvchiga bot chatida `protect_content` bilan yuboriladi — forward qilib, saqlab bo'lmaydi.
-- **Instagram'dan kelganlarni hisoblash**: `https://t.me/BOT?start=ig` havolasi orqali kelganlar `ig` manbasi bilan yoziladi (`/stats`).
-- **Admin bot ichida**: seriya qo'shish, videoni izoh bilan yuborib qism qo'shish, statistika, to'lovni qaytarish.
-- Xavfsizlik: Mini App so'rovlari Telegram `initData` imzosi bilan tekshiriladi, webhook maxfiy token bilan himoyalangan, takroriy to'lov xabarlari ikki marta hisoblanmaydi.
+**Foydalanuvchi uchun**
+- Zamonaviy Mini App: qidiruv, seriyalar katalogi («YANGI» belgisi bilan), seriya sahifasi, qismlar ro'yxati.
+- Videolar **ilovaning o'zida** ko'riladi: o'z pleyeri, oldingi/keyingi qism, oxirida 5 soniyalik «Keyingi qism» va avtomatik o'tish.
+- **Davom ettirish**: har bir qismda qayerda to'xtagani saqlanadi, bosh sahifada «Davom ettirish» qatori.
+- **Kuzatish 🔔**: yangi qism chiqishi bilan bot xabar yuboradi (bosilganda shu qism ilovada ochiladi).
+- Profil: Premium holati va muddati, yordam, shartlar. Telegram mavzusiga (yorug'/qorong'i) moslashadi.
+- **To'lov**: Telegram Stars (`XTR`), Premium N kunga, qayta sotib olinsa muddat qo'shiladi.
+
+**Xavfsizlik**
+- Har bir API so'rovi Telegram `initData` imzosi (HMAC-SHA256) bilan tekshiriladi, eskirgan imzolar rad etiladi.
+- Videolar `public` papkasidan tashqarida; faqat **shaxsiy, 2 soatlik imzolangan havola** orqali (foydalanuvchi + qism + muddat).
+- Havola berilgandan keyin ham har so'rovda tekshiriladi: blok, Premium muddati, qaytarilgan to'lov — darhol to'xtaydi.
+- Pleyer ustida **harakatlanuvchi suv belgisi** (foydalanuvchi ID): ekrandan yozib tarqatilgan video kimdan chiqqani ko'rinadi.
+- So'rovlar cheklovi (rate limit): IP va foydalanuvchi bo'yicha; bot xabarlariga spam himoyasi.
+- `/ban` / `/unban`, admin amallari jurnali (`audit_log`), webhook maxfiy token bilan, takroriy to'lov ikki marta hisoblanmaydi.
+- Xavfsizlik sarlavhalari: CSP (faqat Telegram ichida ochiladi), HSTS, nosniff (`public/.htaccess`, nginx namunasi pastda).
 
 ## Tuzilma
 
@@ -48,8 +58,30 @@ Kerak: PHP 8.1+ (`pdo_sqlite`, `curl`), **HTTPS** domen (Telegram webhook va Min
 | `/series` | Seriyalar ro'yxati |
 | `/stats` | Foydalanuvchilar, premium, tushum (⭐), manbalar |
 | `/refund TO'LOV_ID` | Stars to'lovini qaytarish va premiumni bekor qilish |
+| `/set_file QISM_ID fayl.mp4` | FTP orqali yuklangan katta (20 MB+) videoni qismga bog'lash |
+| `/ban ID`, `/unban ID` | Foydalanuvchini bloklash / blokdan chiqarish |
 
 Foydalanuvchi buyruqlari: `/start`, `/premium`, `/paysupport`, `/terms`, `/help`.
+
+## nginx namunasi
+
+```nginx
+server {
+    server_name sizning-domen.uz;
+    root /var/www/bot/public;          # faqat public papka
+    index index.html;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self'; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org" always;
+    location ~ /\. { deny all; }
+    location ~ \.php$ { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; fastcgi_pass unix:/run/php/php8.3-fpm.sock; }
+}
+```
+
+## Demo (Telegram'siz)
+
+`php -S 127.0.0.1:8080 -t public` va brauzerda `http://127.0.0.1:8080/webapp/?demo=1` — namunaviy ma'lumotlar bilan.
 
 ## Instagram bilan bog'lash
 

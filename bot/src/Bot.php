@@ -30,6 +30,14 @@ final class Bot
         $text = trim((string)($msg['text'] ?? ''));
         $isAdmin = in_array($userId, $this->cfg['admins'], true);
 
+        if (!$isAdmin && $this->store->isBanned($userId)) {
+            return; // bloklangan foydalanuvchiga javob berilmaydi
+        }
+        // spamdan himoya: daqiqasiga 30 tadan ortiq xabar e'tiborsiz qoldiriladi
+        if (!$isAdmin && !$this->store->rateHit("msg:{$userId}", 30, 60)) {
+            return;
+        }
+
         if ($isAdmin && isset($msg['video'])) {
             $this->onAdminVideo($msg);
             return;
@@ -77,6 +85,10 @@ final class Bot
                     return;
                 case '/set_file':
                     $this->adminSetFile($userId, $args);
+                    return;
+                case '/ban':
+                case '/unban':
+                    $this->adminBan($userId, $args, $cmd === '/ban');
                     return;
             }
         }
@@ -171,6 +183,7 @@ final class Bot
         }
         $free = trim($m[3] ?? '') !== '';
         $video = $msg['video'];
+        $isNew = !$this->store->episodeExists($seriesId, (int)$m[2]);
         $id = $this->store->upsertEpisode($seriesId, (int)$m[2], trim($m[4]), (string)$video['file_id'], !$free);
         $kind = $free ? 'bepul' : 'premium';
         // Videoni serverga yuklab olish (Mini App ichida ko'rsatish uchun)
@@ -182,7 +195,10 @@ final class Bot
         }
         if ($size > 0 && $size <= 20 * 1024 * 1024 && $this->tg->downloadFile((string)$video['file_id'], "{$dir}/{$name}")) {
             $this->store->setVideoPath($id, $name);
-            $this->tg->sendMessage($chatId, "✅ Saqlandi va ilovaga yuklandi: seriya {$seriesId}, {$m[2]}-qism ({$kind}), ID {$id}");
+            $this->store->audit($chatId, 'episode_add', "series={$seriesId} number={$m[2]} id={$id}");
+            $sent = $isNew ? $this->notifyFollowers($seriesId, (int)$m[2], $id) : 0;
+            $this->tg->sendMessage($chatId, "✅ Saqlandi va ilovaga yuklandi: seriya {$seriesId}, {$m[2]}-qism ({$kind}), ID {$id}"
+                . ($isNew ? "\n🔔 Kuzatuvchilarga xabar: {$sent} ta" : ''));
             return;
         }
         $this->tg->sendMessage($chatId, "⚠️ Qism saqlandi (ID {$id}), lekin video 20 MB dan katta — Telegram bot orqali yuklab bo'lmaydi.\n"
@@ -196,7 +212,13 @@ final class Bot
             $this->tg->sendMessage($chatId, "Foydalanish: <code>/add_series Nomi | Tavsif | muqova_rasm_URL</code>");
             return;
         }
-        $id = $this->store->addSeries($parts[0], $parts[1] ?? '', $parts[2] ?? '');
+        $cover = $parts[2] ?? '';
+        if ($cover !== '' && !preg_match('#^https://#i', $cover)) {
+            $this->tg->sendMessage($chatId, "Muqova havolasi https:// bilan boshlanishi kerak.");
+            return;
+        }
+        $id = $this->store->addSeries(mb_substr($parts[0], 0, 120), mb_substr($parts[1] ?? '', 0, 600), $cover);
+        $this->store->audit($chatId, 'series_add', "id={$id}");
         $this->tg->sendMessage($chatId, "✅ Seriya qo'shildi, ID: <b>{$id}</b>\nEndi videolarni shu izoh bilan yuboring:\n<code>#qism {$id} 1 bepul Nomi</code>");
     }
 
@@ -217,7 +239,8 @@ final class Bot
         $src = implode("\n", array_map(fn($r) => "  • " . htmlspecialchars((string)$r['source']) . ": {$r['n']}", $s['sources']));
         $this->tg->sendMessage($chatId, "📊 <b>Statistika</b>\n"
             . "Foydalanuvchilar: {$s['users']}\nOxirgi 7 kunda faol: {$s['active_7d']}\n"
-            . "Premium: {$s['premium']}\nTo'lovlar: {$s['payments']} ta, jami {$s['stars_total']} ⭐\n\nQayerdan kelgan:\n{$src}");
+            . "Premium: {$s['premium']}\nTo'lovlar: {$s['payments']} ta, jami {$s['stars_total']} ⭐\n"
+            . "Oxirgi 7 kunda ko'rilgan qismlar: {$s['views_7d']}\nKuzatishlar: {$s['follows']}\nBloklangan: {$s['banned']}\n\nQayerdan kelgan:\n{$src}");
     }
 
     private function adminRefund(int $chatId, string $chargeId): void
@@ -233,8 +256,43 @@ final class Bot
             return;
         }
         $this->store->markRefunded($chargeId);
+        $this->store->audit($chatId, 'refund', "charge={$chargeId} user={$p['user_id']} stars={$p['stars']}");
         $this->store->revokePremiumDays((int)$p['user_id'], (int)$this->cfg['premium_days']);
         $this->tg->sendMessage($chatId, "✅ {$p['stars']} ⭐ qaytarildi, premium bekor qilindi.");
+    }
+
+    /** Seriyani kuzatayotganlarga yangi qism haqida xabar (Telegram cheklovi: ~30 xabar/soniya) */
+    public function notifyFollowers(int $seriesId, int $number, int $episodeId): int
+    {
+        $title = htmlspecialchars($this->store->seriesTitle($seriesId));
+        $url = $this->cfg['webapp_url'] . '#ep=' . $episodeId;
+        $sent = 0;
+        foreach ($this->store->followers($seriesId) as $uid) {
+            $res = $this->tg->sendMessage($uid, "🔔 <b>{$title}</b> — {$number}-qism chiqdi!", [
+                'reply_markup' => ['inline_keyboard' => [[['text' => "▶️ Ko'rish", 'web_app' => ['url' => $url]]]]],
+            ]);
+            if (!empty($res['ok'])) {
+                $sent++;
+            }
+            if (getenv('TG_DRY_RUN') !== '1') {
+                usleep(40000);
+            }
+        }
+        return $sent;
+    }
+
+    private function adminBan(int $chatId, string $args, bool $ban): void
+    {
+        $id = (int)trim($args);
+        if ($id <= 0 || in_array($id, $this->cfg['admins'], true)) {
+            $this->tg->sendMessage($chatId, 'Foydalanish: <code>/' . ($ban ? 'ban' : 'unban') . ' FOYDALANUVCHI_ID</code>');
+            return;
+        }
+        $ok = $this->store->setBanned($id, $ban);
+        if ($ok) {
+            $this->store->audit($chatId, $ban ? 'ban' : 'unban', "user={$id}");
+        }
+        $this->tg->sendMessage($chatId, $ok ? ($ban ? "🚫 {$id} bloklandi." : "✅ {$id} blokdan chiqarildi.") : "❌ {$id} topilmadi.");
     }
 
     /** /set_file QISM_ID fayl.mp4 — FTP orqali yuklangan videoni qismga bog'lash */
@@ -247,6 +305,9 @@ final class Bot
             return;
         }
         $ok = $this->store->setVideoPath((int)$id, $name);
+        if ($ok) {
+            $this->store->audit($chatId, 'set_file', "id={$id} file={$name}");
+        }
         $this->tg->sendMessage($chatId, $ok ? "✅ {$id}-qismga video bog'landi." : "❌ {$id} ID li qism topilmadi.");
     }
 
@@ -264,7 +325,7 @@ final class Bot
         $t = "/start — bosh menyu\n/premium — Premium sotib olish\n/paysupport — to'lov bo'yicha yordam\n/terms — shartlar";
         if ($admin) {
             $t .= "\n\n<b>Admin:</b>\n/add_series Nomi | Tavsif | rasm_URL\n/series — seriyalar\n"
-                . "Video + izoh: <code>#qism SERIYA RAQAM [bepul] Nomi</code>\n/set_file QISM_ID fayl.mp4 — katta videoni bog'lash\n/stats — statistika\n/refund TO'LOV_ID";
+                . "Video + izoh: <code>#qism SERIYA RAQAM [bepul] Nomi</code>\n/set_file QISM_ID fayl.mp4 — katta videoni bog'lash\n/stats — statistika\n/refund TO'LOV_ID\n/ban ID, /unban ID — bloklash";
         }
         return $t;
     }
