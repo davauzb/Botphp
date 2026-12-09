@@ -19,8 +19,11 @@ final class Engine
 
     private function load(string $s): array
     {
-        $c = $this->data->candles($s, $this->cfg['entry_tf'], (int)($this->cfg['history'] ?? 3000));
-        $h = $this->data->candles($s, $this->cfg['htf'], 1000);
+        $n = (int)($this->cfg['history'] ?? 3000);
+        $c = $this->data->candles($s, $this->cfg['entry_tf'], $n);
+        // HTF tarixi entry tarixini to'liq qoplashi kerak (+ EMA200 isinishi uchun zaxira)
+        $hn = (int)ceil($n * DataProvider::SEC[$this->cfg['entry_tf']] / DataProvider::SEC[$this->cfg['htf']]) + 260;
+        $h = $this->data->candles($s, $this->cfg['htf'], $hn);
         if (count($c) < 260 || count($h) < 210) throw new RuntimeException("$s: tarix yetarli emas (" . count($c) . '/' . count($h) . ')');
         return [$c, $h];
     }

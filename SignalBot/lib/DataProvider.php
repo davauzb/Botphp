@@ -68,7 +68,9 @@ final class DataProvider
         $all = []; $end = null;
         while (count($all) < $limit) {
             $q = ['symbol' => $s, 'interval' => $tf, 'limit' => 1000] + ($end ? ['endTime' => $end] : []);
-            $j = $this->http('https://api.binance.com/api/v3/klines?' . http_build_query($q));
+            // api.binance.com ba'zi mintaqalarda yopiq — ochiq data-api.binance.vision zaxira
+            try { $j = $this->http('https://api.binance.com/api/v3/klines?' . http_build_query($q)); if (isset($j['code'])) throw new RuntimeException($j['msg'] ?? 'binance'); }
+            catch (Throwable $x) { $j = $this->http('https://data-api.binance.vision/api/v3/klines?' . http_build_query($q)); }
             if (!$j) break;
             $part = array_map(fn($k) => ['t' => intdiv($k[0], 1000), 'o' => +$k[1], 'h' => +$k[2], 'l' => +$k[3], 'c' => +$k[4], 'v' => +$k[5]], $j);
             $all = array_merge($part, $all); $end = $j[0][0] - 1;
