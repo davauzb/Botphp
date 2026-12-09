@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Manga UZ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">👑 Manga UZ</div>
+    <div id="status" class="status">…</div>
+  </header>
+
+  <section id="premiumBanner" class="banner hidden">
+    <div>
+      <b>⭐ Premium</b>
+      <span id="bannerText">Barcha qismlarni cheklovsiz ko'ring</span>
+    </div>
+    <button id="buyBtn" class="btn">Sotib olish</button>
+  </section>
+
+  <main>
+    <section id="catalogView">
+      <h2>Seriyalar</h2>
+      <div id="catalog" class="grid"></div>
+      <p id="emptyCatalog" class="muted hidden">Hozircha seriyalar yo'q. Tez orada!</p>
+    </section>
+
+    <section id="seriesView" class="hidden">
+      <div class="series-head">
+        <img id="seriesCover" alt="">
+        <div>
+          <h2 id="seriesTitle"></h2>
+          <p id="seriesDesc" class="muted"></p>
+        </div>
+      </div>
+      <div id="episodes" class="list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

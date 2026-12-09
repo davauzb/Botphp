@@ -1,0 +1,57 @@
+:root {
+  --bg: var(--tg-theme-bg-color, #0f0f14);
+  --bg2: var(--tg-theme-secondary-bg-color, #1a1a22);
+  --text: var(--tg-theme-text-color, #f2f2f5);
+  --muted: var(--tg-theme-hint-color, #8b8b99);
+  --accent: #ff8514;
+  --btn-text: #fff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; position: sticky; top: 0; background: var(--bg); z-index: 2;
+}
+.brand { font-weight: 800; font-size: 18px; }
+.status { font-size: 13px; color: var(--muted); }
+.status.premium { color: var(--accent); font-weight: 700; }
+.banner {
+  margin: 0 16px 8px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, #ff8514, #ff4d6d); color: #fff;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+}
+.banner span { display: block; font-size: 13px; opacity: .9; }
+.btn {
+  border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; cursor: pointer;
+  background: #fff; color: #ff4d6d; white-space: nowrap;
+}
+main { padding: 0 16px 24px; }
+h2 { margin: 12px 0; font-size: 18px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.card { background: var(--bg2); border-radius: 14px; overflow: hidden; cursor: pointer; }
+.card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #333; }
+.card .t { padding: 8px 10px 2px; font-weight: 700; font-size: 14px; }
+.card .n { padding: 0 10px 10px; font-size: 12px; color: var(--muted); }
+.series-head { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 14px; }
+.series-head img { width: 96px; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; background: #333; }
+.series-head h2 { margin: 0 0 6px; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.ep {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  background: var(--bg2); border-radius: 12px; cursor: pointer;
+}
+.ep .num { font-weight: 800; color: var(--accent); min-width: 34px; }
+.ep .title { flex: 1; }
+.ep .tag { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,133,20,.15); color: var(--accent); }
+.ep .tag.free { background: rgba(80,200,120,.15); color: #50c878; }
+.ep.locked { opacity: .75; }
+.toast {
+  position: fixed; left: 16px; right: 16px; bottom: 20px; padding: 12px 14px; border-radius: 12px;
+  background: #222; color: #fff; text-align: center; z-index: 5;
+}

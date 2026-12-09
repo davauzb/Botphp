@@ -1,0 +1,3 @@
+bot/config.php
+bot/data/
+!bot/data/.gitkeep

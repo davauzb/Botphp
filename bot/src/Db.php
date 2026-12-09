@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+final class Db
+{
+    public static function connect(string $path): PDO
+    {
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $pdo = new PDO('sqlite:' . $path, null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        $pdo->exec('PRAGMA journal_mode = WAL');
+        $pdo->exec('PRAGMA foreign_keys = ON');
+        self::migrate($pdo);
+        return $pdo;
+    }
+
+    private static function migrate(PDO $pdo): void
+    {
+        $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY,          -- Telegram user id
+    first_name    TEXT,
+    username      TEXT,
+    source        TEXT,                         -- /start parametri: ig, tg, ...
+    premium_until INTEGER NOT NULL DEFAULT 0,   -- unix vaqt
+    created_at    INTEGER NOT NULL,
+    last_seen     INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS series (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    cover_url   TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS episodes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    series_id  INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
+    number     INTEGER NOT NULL,
+    title      TEXT NOT NULL DEFAULT '',
+    file_id    TEXT NOT NULL,                   -- Telegram video file_id
+    is_premium INTEGER NOT NULL DEFAULT 1,
+    views      INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    UNIQUE (series_id, number)
+);
+CREATE TABLE IF NOT EXISTS payments (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id            INTEGER NOT NULL,
+    stars              INTEGER NOT NULL,
+    telegram_charge_id TEXT NOT NULL UNIQUE,
+    payload            TEXT NOT NULL,
+    refunded           INTEGER NOT NULL DEFAULT 0,
+    created_at         INTEGER NOT NULL
+);
+SQL);
+    }
+}
