@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Signal paneli</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#262d36;--tx:#e6edf3;--mut:#8b949e;--g:#2ecc71;--r:#ff5c5c;--y:#f5b642;--b:#4c9aff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;display:flex;align-items:center;gap:8px}
+.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--line);color:var(--mut)}
+.pill.demo{background:#5a3b00;color:#ffd27a}
+.warn{margin:10px 14px 0;padding:9px 12px;border-radius:10px;background:#2a1f05;border:1px solid #5a4410;color:#f3d48b;font-size:12px}
+main{padding:12px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sym{padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.sym:last-child{border:0}
+.sym b{font-size:15px}.mut{color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px;display:flex}
+.bar i{display:block;height:100%}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+.tag.long{background:#12351f;color:var(--g)}.tag.short{background:#3b1414;color:var(--r)}.tag.wait{background:var(--line);color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b0f14;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:9px 0 10px;font-size:11px}
+nav button span{display:block;font-size:19px}
+nav button.on{color:var(--b)}
+select,input{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+.btn{width:100%;margin-top:10px;background:var(--b);color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600;font-size:14px}
+.btn.sec{background:var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px}
+.kpi b{display:block;font-size:18px}.kpi small{color:var(--mut);font-size:11px}
+.part{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.part:last-child{border:0}
+.lv{display:grid;grid-template-columns:70px 1fr auto;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#chart{height:300px;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--mut);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.empty{color:var(--mut);text-align:center;padding:22px 8px}
+.err{color:var(--r);padding:10px}
+.spin{color:var(--mut);text-align:center;padding:30px}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--mut)}
+.seg button.on{background:var(--line);color:var(--tx)}
+svg text{fill:var(--mut);font-size:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 Signal paneli <span class="pill" id="mode">…</span></h1>
+</header>
+<div class="warn">⚠️ Kafolat yo'q. Foizlar — o'tmishdagi test natijasi, kelajak va'dasi emas. Bitta savdoda balansning 1–2% dan ortig'ini xavfga qo'ymang.</div>
+<main id="view"><div class="spin">Yuklanmoqda…</div></main>
+<nav>
+  <button data-t="market" class="on"><span>🌐</span>Bozor</button>
+  <button data-t="analysis"><span>🔍</span>Tahlil</button>
+  <button data-t="signals"><span>📋</span>Signallar</button>
+  <button data-t="stats"><span>📊</span>Natija</button>
+  <button data-t="bt"><span>🧪</span>Test</button>
+  <button data-t="risk"><span>🧮</span>Lot</button>
+</nav>
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const qs = new URLSearchParams(location.search);
+if (qs.get('key')) localStorage.devKey = qs.get('key');
+const V = document.getElementById('view');
+let META = null, CUR = localStorage.sym || 'XAUUSD', chart = null;
+
+async function api(a, p = {}) {
+  const u = new URL('../api.php', location.href); u.searchParams.set('a', a);
+  for (const k in p) u.searchParams.set(k, p[k]);
+  const r = await fetch(u, {headers: {'X-Init-Data': tg?.initData || '', 'X-Dev-Key': localStorage.devKey || ''}});
+  const j = await r.json().catch(() => ({error: 'Server javobi noto\'g\'ri'}));
+  if (!r.ok || j.error) throw new Error(j.error || r.status);
+  return j;
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fx = (v, d = 2) => v == null ? '–' : Number(v).toFixed(d);
+const sr = v => v == null ? '–' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + 'R';
+const cls = v => v > 0.05 ? 'g' : v < -0.05 ? 'r' : 'mut';
+const dt = t => t ? new Date(t * 1000).toLocaleString('uz-UZ', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '–';
+const ST = {open:'Ochiq', sl:'SL ❌', tp1_be:'Zararsiz ➖', tp2_trail:'TP2→TP1 ✅', tp3:'TP3 🏆', expired:'Muddat ⏱'};
+const loading = () => V.innerHTML = '<div class="spin">Yuklanmoqda…</div>';
+const fail = e => V.innerHTML = `<div class="card err">Xato: ${esc(e.message)}</div>`;
+const symSelect = () => `<select id="symSel">${META.symbols.map(s => `<option value="${s.symbol}" ${s.symbol === CUR ? 'selected' : ''}>${s.symbol} — ${esc(s.name)}</option>`).join('')}</select>`;
+const bindSym = fn => document.getElementById('symSel').onchange = e => { CUR = localStorage.sym = e.target.value; fn(); };
+
+const kpi = (v, l, c = '') => `<div class="kpi"><b class="${c}">${v}</b><small>${l}</small></div>`;
+
+/* ---------- Bozor ---------- */
+async function market() {
+  loading();
+  try {
+    const d = await api('overview');
+    V.innerHTML = `<div class="card" style="padding:0"><div style="padding:12px 12px 4px"><h3>Instrumentlar · ${d.tf} / trend ${d.htf}</h3></div>` +
+      d.rows.map(r => r.error ? `<div class="sym"><b>${r.symbol}</b><div class="err">${esc(r.error)}</div></div>` : `
+      <div class="sym" data-s="${r.symbol}">
+        <div class="row"><div><b>${r.symbol}</b> <span class="mut">${esc(r.name)}</span></div>
+          ${r.signal ? `<span class="tag ${r.signal}">${r.signal === 'long' ? 'BUY' : 'SELL'} SIGNAL</span>` : `<span class="tag wait">Kutish</span>`}</div>
+        <div class="mut" style="margin-top:4px">${fx(r.price, r.digits)} · ${dt(r.t)}</div>
+        <div class="mut">Test: ${r.oos_n ? `yutuq ${fx(r.oos_win,0)}% · ${sr(r.oos_avg_r)} · n=${r.oos_n}` : 'ma\'lumot yo\'q'} ${r.edge ? '<span class="g">· ustunlik bor</span>' : '<span class="r">· ustunlik yo\'q</span>'}</div>
+        <div class="bar"><i style="width:${r.long/2}%;background:var(--g)"></i><i style="flex:1"></i><i style="width:${r.short/2}%;background:var(--r)"></i></div>
+        <div class="row mut"><span>BUY ${r.long}</span><span>chegara ${r.threshold}</span><span>SELL ${r.short}</span></div>
+      </div>`).join('') + `</div>
+      <button class="btn sec" id="scanBtn">🔄 Hozir tekshirish va signal yuborish</button>`;
+    V.querySelectorAll('.sym[data-s]').forEach(el => el.onclick = () => { CUR = localStorage.sym = el.dataset.s; go('analysis'); });
+    document.getElementById('scanBtn').onclick = async e => {
+      e.target.textContent = 'Tekshirilmoqda…';
+      try { const r = await api('scan'); tg?.showAlert?.(r.new.length ? `${r.new.length} ta yangi signal yuborildi` : 'Hozir mos signal yo\'q') ?? alert('OK'); market(); }
+      catch (x) { e.target.textContent = 'Xato: ' + x.message; }
+    };
+  } catch (e) { fail(e); }
+}
+
+/* ---------- Tahlil ---------- */
+async function analysis() {
+  V.innerHTML = `<div class="card">${symSelect()}</div><div id="an"><div class="spin">Tahlil qilinmoqda…</div></div>`;
+  bindSym(analysis);
+  try {
+    const a = await api('analyze', {s: CUR}); const d = a.digits;
+    const side = a.signal ? a.signal.dir : a.bias, S = a[side];
+    const p = a.prob, sg = a.signal;
+    const levels = sg ? `
+      <div class="card"><h3>${sg.dir === 'long' ? '🟢 BUY' : '🔴 SELL'} signal · ball ${sg.score}/100</h3>
+        <div class="lv"><span class="mut">Kirish</span><b>${fx(sg.entry, d)}</b><span></span></div>
+        <div class="lv"><span class="r">SL</span><b>${fx(sg.sl, d)}</b><span class="mut">${sg.pips_sl} pips</span></div>
+        <div class="lv"><span class="g">TP1</span><b>${fx(sg.tp1, d)}</b><span class="mut">1R · 50%</span></div>
+        <div class="lv"><span class="g">TP2</span><b>${fx(sg.tp2, d)}</b><span class="mut">2R · 30%</span></div>
+        <div class="lv" style="border:0"><span class="g">TP3</span><b>${fx(sg.tp3, d)}</b><span class="mut">3R · 20%</span></div>
+        <button class="btn sec" onclick="CUR_SL=${sg.pips_sl};CUR_PX=${sg.entry};go('risk')">🧮 Lot hisoblash</button>
+      </div>` : `<div class="card"><h3>Hozir signal yo'q</h3>
+        <div class="mut">${a.signal_blocked ? esc(a.signal_blocked) : 'Sabablari (' + (side === 'long' ? 'BUY' : 'SELL') + ' tomoni):'}</div>
+        ${S.block.map(b => `<div class="part"><span>⛔ ${esc(b)}</span></div>`).join('')}
+        <div class="mut" style="margin-top:6px">Signalsiz kutish — ham qaror. Shartlar to'liq bo'lmaganda kirmaslik zararni kamaytiradi.</div></div>`;
+    document.getElementById('an').innerHTML = `
+      <div class="card"><div class="row"><b style="font-size:20px">${fx(a.price, d)}</b><span class="mut">${a.tf} · ${dt(a.t)}</span></div>
+        <div id="chart"></div></div>
+      ${levels}
+      <div class="card"><h3>Haqqoniy ehtimollik (out-of-sample)</h3>
+        ${p.n ? `<div class="grid">
+          ${kpi(fx(p.win_rate,1) + '%', 'Foydada yopilgan')}
+          ${kpi(fx(p.win_rate_low,1) + '%', '95% ishonch: kamida')}
+          ${kpi(fx(p.tp1_rate,1) + '%', 'TP1 ga yetgan')}
+          ${kpi(sr(p.avg_r), 'O\'rtacha natija / savdo', cls(p.avg_r))}</div>
+          <div class="mut" style="margin-top:8px">n=${p.n} savdo, strategiya sozlanishda ko'rmagan oxirgi 30% tarixda. ${p.note ? '<span class="y">' + esc(p.note) + '</span>' : ''}</div>`
+          : '<div class="empty">Test davrida savdo bo\'lmagan — ehtimollikni aytib bo\'lmaydi.</div>'}
+      </div>
+      <div class="card"><h3>Ball tafsiloti · ${side === 'long' ? 'BUY' : 'SELL'} ${S.score}/100 (chegara ${a.threshold})</h3>
+        ${S.parts.map(x => `<div class="part"><span>${x.ok ? '✅' : '▫️'} ${esc(x.label)} <span class="mut">${esc(x.val)}</span></span><b class="${x.ok ? 'g' : 'mut'}">${x.pts}/${x.max}</b></div>`).join('')}
+      </div>`;
+    drawChart(a, sg);
+  } catch (e) { document.getElementById('an').innerHTML = `<div class="card err">Xato: ${esc(e.message)}</div>`; }
+}
+
+function drawChart(a, sg) {
+  const el = document.getElementById('chart'); if (!window.LightweightCharts || !el) return;
+  chart = LightweightCharts.createChart(el, {height: 300, layout: {background: {color: 'transparent'}, textColor: '#8b949e'},
+    grid: {vertLines: {color: '#1c232c'}, horzLines: {color: '#1c232c'}}, timeScale: {timeVisible: true, borderColor: '#262d36'},
+    rightPriceScale: {borderColor: '#262d36'}, localization: {priceFormatter: v => v.toFixed(a.digits)}});
+  const cs = chart.addCandlestickSeries({upColor: '#2ecc71', downColor: '#ff5c5c', borderVisible: false, wickUpColor: '#2ecc71', wickDownColor: '#ff5c5c'});
+  const tz = -new Date().getTimezoneOffset() * 60;
+  cs.setData(a.chart.c.map(x => ({time: x.t + tz, open: x.o, high: x.h, low: x.l, close: x.c})));
+  [['ema20', '#4c9aff'], ['ema50', '#f5b642'], ['ema200', '#b07cff']].forEach(([k, col]) => {
+    const s = chart.addLineSeries({color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: false});
+    s.setData(a.chart.c.map((x, i) => a.chart[k][i] == null ? null : {time: x.t + tz, value: a.chart[k][i]}).filter(Boolean));
+  });
+  if (sg) [['entry', '#e6edf3', 'Kirish'], ['sl', '#ff5c5c', 'SL'], ['tp1', '#2ecc71', 'TP1'], ['tp2', '#2ecc71', 'TP2'], ['tp3', '#2ecc71', 'TP3']]
+    .forEach(([k, c, t]) => cs.createPriceLine({price: sg[k], color: c, lineWidth: 1, lineStyle: 2, title: t}));
+  chart.timeScale().fitContent();
+}
+
+/* ---------- Signallar jurnali ---------- */
+async function signals() {
+  loading();
+  try {
+    const d = await api('signals');
+    const row = s => { const m = META.symbols.find(x => x.symbol === s.symbol) || {digits: 2}; return `
+      <tr><td><b>${s.symbol}</b> <span class="tag ${s.dir}">${s.dir === 'long' ? 'BUY' : 'SELL'}</span><br><span class="mut">#${s.id} · ${dt(s.created)} · ball ${s.score}</span></td>
+      <td>${fx(s.entry, m.digits)}<br><span class="mut">SL ${fx(s.sl, m.digits)}</span></td>
+      <td>${ST[s.status] || s.status}<br><b class="${cls(s.r)}">${sr(s.r)}</b></td></tr>`; };
+    V.innerHTML = `
+      <div class="card"><h3>Ochiq (${d.open.length})</h3>${d.open.length ? `<table>${d.open.map(row).join('')}</table>` : '<div class="empty">Ochiq signal yo\'q</div>'}</div>
+      <div class="card"><h3>Yopilgan — barchasi, zararlar ham</h3>${d.closed.length ? `<table>${d.closed.map(row).join('')}</table>` : '<div class="empty">Hali yopilgan signal yo\'q</div>'}</div>`;
+  } catch (e) { fail(e); }
+}
+
+/* ---------- Haqiqiy natija ---------- */
+function curveSvg(curve) {
+  if (!curve || curve.length < 2) return '<div class="empty">Grafik uchun kamida 2 ta savdo kerak</div>';
+  const W = 340, H = 140, ys = curve.map(c => c[1]).concat([0]);
+  const mn = Math.min(...ys), mx = Math.max(...ys), sy = v => H - 14 - (v - mn) / ((mx - mn) || 1) * (H - 24);
+  const pts = curve.map((c, i) => `${(i / (curve.length - 1)) * (W - 30) + 26},${sy(c[1])}`).join(' ');
+  const last = curve[curve.length - 1][1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="26" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" stroke="#262d36"/>
+    <text x="0" y="${sy(mx) + 4}">${mx.toFixed(1)}R</text><text x="0" y="${sy(mn) + 4}">${mn.toFixed(1)}R</text>
+    <polyline fill="none" stroke="${last >= 0 ? '#2ecc71' : '#ff5c5c'}" stroke-width="2" points="${pts}"/></svg>`;
+}
+function statBlock(s) {
+  if (!s || !s.trades) return '<div class="empty">Savdolar yo\'q</div>';
+  return `<div class="grid">
+    ${kpi(s.trades, 'Savdolar')}${kpi(`${s.wins} / ${s.losses} / ${s.breakeven}`, 'Foyda / zarar / zararsiz')}
+    ${kpi(fx(s.win_rate,1) + '%', 'Foydada yopilgan')}${kpi(fx(s.win_rate_low,1) + '%', '95% ishonch: kamida')}
+    ${kpi(sr(s.avg_r), 'O\'rtacha / savdo', cls(s.avg_r))}${kpi(sr(s.total_r), 'Jami', cls(s.total_r))}
+    ${kpi(s.profit_factor ?? '–', 'Profit factor')}${kpi(fx(s.max_dd_r) + 'R', 'Max pasayish', 'r')}
+    ${kpi(s.max_loss_streak, 'Eng uzun zarar seriyasi', 'r')}${kpi(fx(s.tp1_rate,1) + '%', 'TP1 ga yetgan')}</div>`;
+}
+async function stats() {
+  loading();
+  try {
+    const s = await api('stats');
+    V.innerHTML = `<div class="card"><h3>Haqiqiy signallar natijasi</h3>${statBlock(s)}</div>
+      <div class="card"><h3>Kapital egri chizig'i (R)</h3>${curveSvg(s.curve)}</div>
+      <div class="card"><h3>Instrumentlar bo'yicha</h3>${Object.keys(s.by_symbol || {}).length ? `<table><tr><th>Instrument</th><th>n</th><th>Yutuq</th><th>Jami</th></tr>
+        ${Object.entries(s.by_symbol).map(([k, v]) => `<tr><td>${k}</td><td>${v.trades}</td><td>${fx(v.win_rate,0)}%</td><td class="${cls(v.total_r)}">${sr(v.total_r)}</td></tr>`).join('')}</table>` : '<div class="empty">Hali ma\'lumot yo\'q</div>'}</div>
+      <div class="card mut">1R = bitta savdoda xavfga qo'yilgan summa. Masalan, risk 1% bo'lsa, +10R ≈ +10% balans.</div>`;
+  } catch (e) { fail(e); }
+}
+
+/* ---------- Backtest ---------- */
+async function bt(force) {
+  V.innerHTML = `<div class="card">${symSelect()}<button class="btn sec" id="re">🔁 Qayta hisoblash</button></div><div id="btv"><div class="spin">Hisoblanmoqda…</div></div>`;
+  bindSym(() => bt());
+  document.getElementById('re').onclick = () => bt(1);
+  try {
+    const b = await api('backtest', force ? {s: CUR, force: 1} : {s: CUR});
+    let seg = 'test';
+    const render = () => {
+      document.getElementById('btv').innerHTML = `
+        <div class="card"><div class="seg"><button data-k="test" class="${seg === 'test' ? 'on' : ''}">Ko'rilmagan 30%</button><button data-k="full" class="${seg === 'full' ? 'on' : ''}">Butun tarix</button></div>
+          ${statBlock(b[seg])}<div style="margin-top:10px">${curveSvg(b[seg].curve)}</div>
+          <div class="mut">Tarix: ${dt(b.from)} — ${dt(b.to)} · ${b.bars} sham · tanlangan chegara: ${b.chosen_threshold}. Kirish keyingi sham ochilishida, spred hisobga olingan, bitta shamda SL va TP tegsa — SL deb olingan.</div></div>
+        <div class="card"><h3>Ball chegarasi bo'yicha (o'qitish → test)</h3><table><tr><th>≥ball</th><th>o'qit. n</th><th>o'qit. R</th><th>test n</th><th>test yutuq</th><th>test R</th></tr>
+          ${b.table.map(r => `<tr${r.threshold === b.chosen_threshold ? ' style="background:#14202e"' : ''}><td>${r.threshold}</td><td>${r.train.trades || 0}</td><td class="${cls(r.train.avg_r)}">${sr(r.train.avg_r)}</td><td>${r.test.trades || 0}</td><td>${r.test.trades ? fx(r.test.win_rate,0) + '%' : '–'}</td><td class="${cls(r.test.avg_r)}">${sr(r.test.avg_r)}</td></tr>`).join('')}</table></div>
+        <div class="card"><h3>So'nggi test savdolari</h3><table><tr><th>Vaqt</th><th>Yo'n.</th><th>Ball</th><th>Natija</th></tr>
+          ${b.recent.slice().reverse().map(x => `<tr><td>${dt(x.t)}</td><td><span class="tag ${x.dir}">${x.dir === 'long' ? 'BUY' : 'SELL'}</span></td><td>${x.score}</td><td class="${cls(x.r)}">${ST[x.status] || x.status} ${sr(x.r)}</td></tr>`).join('')}</table></div>`;
+      document.querySelectorAll('.seg button').forEach(x => x.onclick = () => { seg = x.dataset.k; render(); });
+    };
+    render();
+  } catch (e) { document.getElementById('btv').innerHTML = `<div class="card err">Xato: ${esc(e.message)}</div>`; }
+}
+
+/* ---------- Lot kalkulyatori ---------- */
+let CUR_SL = null, CUR_PX = null;
+function risk() {
+  V.innerHTML = `<div class="card"><h3>Lot kalkulyatori</h3>${symSelect()}
+    <label>Balans ($)</label><input id="bal" type="number" inputmode="decimal" value="${localStorage.bal || 1000}">
+    <label>Risk (% balansdan)</label><input id="rk" type="number" inputmode="decimal" step="0.1" value="${localStorage.rk || 1}">
+    <label>SL masofasi (pips)</label><input id="slp" type="number" inputmode="decimal" value="${CUR_SL ?? ''}">
+    <label>Narx (USDJPY va kripto uchun)</label><input id="px" type="number" inputmode="decimal" value="${CUR_PX ?? ''}">
+    <button class="btn" id="calc">Hisoblash</button><div id="lres" style="margin-top:12px"></div></div>
+    <div class="card mut">Tavsiya: 1 savdoda 0.5–1%, maksimum 2%. 10 ta ketma-ket zarar ham bo'lishi mumkin — 1% riskda bu ≈ −10%, 5% riskda ≈ −40%.</div>`;
+  bindSym(risk);
+  document.getElementById('calc').onclick = async () => {
+    const bal = +document.getElementById('bal').value, rk = +document.getElementById('rk').value, sl = +document.getElementById('slp').value, px = document.getElementById('px').value;
+    localStorage.bal = bal; localStorage.rk = rk;
+    if (rk > 3) tg?.showAlert?.('Diqqat: 3% dan katta risk tez orada katta pasayishga olib keladi.');
+    try {
+      const r = await api('lot', Object.assign({s: CUR, balance: bal, risk: rk, sl_pips: sl}, px ? {price: px} : {}));
+      document.getElementById('lres').innerHTML = `<div class="grid">${kpi('$' + r.risk_usd, 'Xavfdagi summa', 'r')}${r.lot != null ? kpi(r.lot, 'Lot (pastga yaxlitlangan)') : kpi(r.units + ' ' + r.unit, 'Hajm')}</div>`;
+    } catch (e) { document.getElementById('lres').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+}
+
+/* ---------- Navigatsiya ---------- */
+const PAGES = {market, analysis, signals, stats, bt: () => bt(), risk};
+function go(t) {
+  if (chart) { chart.remove(); chart = null; }
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  PAGES[t](); scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.t));
+(async () => {
+  try {
+    META = await api('meta');
+    const m = document.getElementById('mode');
+    m.textContent = META.mode === 'demo' ? 'DEMO ma\'lumot' : 'LIVE'; if (META.mode === 'demo') m.classList.add('demo');
+    if (!META.symbols.find(s => s.symbol === CUR)) CUR = META.symbols[0].symbol;
+    go('market');
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
