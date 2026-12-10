@@ -463,6 +463,11 @@ function handleMessage(array $user, int $chatId, string $text): void
         return;
     }
 
+    if (preg_match('~^/payhub(?:\s+(\S+))?$~u', $text, $phm) && AdminSecurity::isAdmin($chatId)) {
+        Telegram::sendMessage($chatId, PayHub::adminCommand($chatId, mb_strtolower($phm[1] ?? '')));
+        return;
+    }
+
     if ($text === '/humo' && AdminSecurity::isAdmin($chatId)) {
         Telegram::sendMessage($chatId, HumoAuto::adminReport());
         return;

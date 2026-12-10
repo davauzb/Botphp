@@ -336,7 +336,7 @@ class Userbot
         try {
             $st = db()->prepare("SELECT 1 FROM topups WHERE method = 'humo' AND status = 'pending' AND created_at > ? LIMIT 1");
             $st->execute([time() - ((int)HUMO_TTL_MINUTES + 30) * 60]);
-            return (bool)$st->fetchColumn();
+            return (bool)$st->fetchColumn() || (class_exists('PayHub') && PayHub::hasPending());
         } catch (Throwable $e) {
             return false;
         }

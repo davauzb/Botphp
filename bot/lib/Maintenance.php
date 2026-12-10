@@ -62,6 +62,13 @@ class Maintenance
             logError('maint', 'livevoice: ' . $e->getMessage());
         }
         try {
+            if (class_exists('PayHub')) {
+                PayHub::retry($until);                 // 🔗 kassa: boshqa botga yetib bormagan «to'landi» xabarlari
+            }
+        } catch (Throwable $e) {
+            logError('maint', 'payhub: ' . $e->getMessage());
+        }
+        try {
             if (class_exists('ChannelBonus')) {
                 ChannelBonus::sweep($until);           // 🎁 kanaldan chiqqanlarning bonusini qaytarib olish
             }

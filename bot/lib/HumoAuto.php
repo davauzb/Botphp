@@ -446,6 +446,14 @@ class HumoAuto
                 $q->execute(['a' => $p['amount'], 'd' => $msgDate + 120]);
                 $topupId = (int)($q->fetchColumn() ?: 0);
             }
+            $extId = 0;
+            if ($topupId === 0 && $p['tiyin'] === 0 && $p['amount'] > 0 && class_exists('PayHub')) {
+                $extId = PayHub::matchInTx($pdo, (int)$p['amount'], $msgDate, $ekey);     // 🔗 boshqa bot so'rovi
+                if ($extId > 0) {
+                    $pdo->prepare('UPDATE humo_events SET status = ?, topup_id = ? WHERE id = ?')->execute(['ext', $extId, $eventId]);
+                    $status = 'ext';
+                }
+            }
             if ($topupId > 0) {
                 $pdo->prepare('UPDATE humo_events SET status = ?, topup_id = ? WHERE id = ?')->execute(['matched', $topupId, $eventId]);
                 $pdo->prepare('UPDATE topups SET external_trans_id = ?, updated_at = ? WHERE id = ?')->execute([$ekey, time(), $topupId]);
@@ -461,6 +469,12 @@ class HumoAuto
             return;
         }
 
+        if ($status === 'ext') {
+            if (!PayHub::notify($extId)) {
+                logError('payhub', "#{$extId} xabari yetib bormadi — Maintenance qayta yuboradi");
+            }
+            return;
+        }
         if ($status === 'matched' && $topupId) {
             markTopupPaid((int)$topupId);       // atomik va ikki marta chaqirilsa ham xavfsiz
             $chk = $pdo->prepare('SELECT status FROM topups WHERE id = ?');
@@ -476,7 +490,7 @@ class HumoAuto
         if (HUMO_NOTIFY_UNMATCHED) {
             $w = $pdo->prepare("SELECT COUNT(*) FROM topups WHERE method = 'humo' AND status = 'pending' AND created_at > ?");
             $w->execute([time() - (int)HUMO_TTL_MINUTES * 60 - 300]);
-            if ((int)$w->fetchColumn() > 0) {
+            if ((int)$w->fetchColumn() > 0 || (class_exists('PayHub') && PayHub::hasPending())) {
                 $frac = $p['tiyin'] !== 0 ? ',' . str_pad((string)$p['tiyin'], 2, '0', STR_PAD_LEFT) : '';
                 Telegram::notifyAdmin(
                     "HUMO: <b>" . number_format($p['amount'], 0, '', ' ') . $frac . " so'm</b> tushdi (💳 *{$p['card']}"
@@ -492,6 +506,9 @@ class HumoAuto
     {
         $pdo->prepare("UPDATE topups SET status = 'rejected', admin_note = 'humo: muddat tugadi', updated_at = ? WHERE method = 'humo' AND status = 'pending' AND created_at < ?")
             ->execute([time(), time() - (int)HUMO_KEEP_HOURS * 3600]);
+        if (class_exists('PayHub')) {
+            PayHub::expireOld($pdo);
+        }
         if (random_int(1, 50) === 1) {
             $pdo->prepare('DELETE FROM humo_events WHERE ts < ?')->execute([time() - 90 * 86400]);
         }
@@ -521,7 +538,8 @@ class HumoAuto
             } else {
                 $u = $pdo->prepare("SELECT amount FROM topups WHERE method = 'humo' AND status = 'pending' AND amount BETWEEN ? AND ?");
                 $u->execute([$base, $base + 400]);
-                $used = array_flip(array_map('intval', array_column($u->fetchAll(PDO::FETCH_ASSOC), 'amount')));
+                $used = array_flip(array_merge(array_map('intval', array_column($u->fetchAll(PDO::FETCH_ASSOC), 'amount')),
+                    class_exists('PayHub') ? PayHub::pendingAmounts($pdo, $base, $base + 400) : []));
                 $amount = null;
                 foreach (self::offsets() as $off) {
                     if (!isset($used[$base + $off])) {
@@ -716,17 +734,23 @@ class HumoAuto
         }
         $p = $pdo->query("SELECT COUNT(*) FROM topups WHERE method = 'humo' AND status = 'pending'")->fetchColumn();
         $lines[] = "Kutilayotgan so'rovlar: <b>" . (int)$p . '</b>';
+        if (class_exists('PayHub') && PayHub::enabled()) {
+            PayHub::ensure($pdo);
+            $lines[] = "🔗 Kassa (boshqa botlar): ⏳ " . (int)$pdo->query("SELECT COUNT(*) FROM humo_ext WHERE status = 'pending'")->fetchColumn()
+                . " kutilmoqda · batafsil: /payhub";
+        }
         $ev = $pdo->query('SELECT ts, amount, tiyin, status, topup_id, raw, card FROM humo_events ORDER BY id DESC LIMIT 8')->fetchAll(PDO::FETCH_ASSOC);
         if ($ev) {
             $lines[] = "\n<b>Oxirgi xabarlar:</b>";
-            $icons = ['matched' => '✅', 'unmatched' => '⚠️', 'unparsed' => '❓', 'error' => '❌', 'othercard' => '🚫'];
+            $icons = ['ext' => '🔗', 'matched' => '✅', 'unmatched' => '⚠️', 'unparsed' => '❓', 'error' => '❌', 'othercard' => '🚫'];
             foreach ($ev as $e) {
                 $when = gmdate('d.m H:i', (int)$e['ts'] + 5 * 3600);
                 if ($e['status'] === 'unparsed') {
                     $lines[] = "❓ {$when} tushunilmadi: " . Telegram::escape(mb_substr(str_replace(["\n", "\r"], ' ', (string)$e['raw']), 0, 70));
                 } else {
                     $lines[] = ($icons[$e['status']] ?? '•') . " {$when} +" . number_format((int)$e['amount'], 0, '', ' ')
-                        . ($e['topup_id'] ? " → #{$e['topup_id']}" : ($e['status'] === 'unmatched' ? ' (mos so\'rov yo\'q)'
+                        . ($e['status'] === 'ext' ? " → boshqa bot (kassa #{$e['topup_id']})" : '')
+                        . ($e['topup_id'] && $e['status'] !== 'ext' ? " → #{$e['topup_id']}" : ($e['status'] === 'unmatched' ? ' (mos so\'rov yo\'q)'
                             : ($e['status'] === 'othercard' ? ' (*' . $e['card'] . ' — boshqa karta)' : '')));
                 }
             }

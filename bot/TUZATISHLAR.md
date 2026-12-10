@@ -1,3 +1,18 @@
+# studybot 14-21 — 🔗 HUMO KASSA: BITTA KARTA — BIR NECHTA BOT
+
+Humo / Uzcard avto to'lovini **boshqa botlar** (masalan Manga UZ) ham ishlatadi. Karta xabarlarini faqat shu bot o'qiydi.
+- **`pay_hub.php`** — boshqa botlar uchun API: `create` (noyob summa), `status`, `cancel`. Har so'rov HMAC-SHA256 bilan
+  imzolanadi (vaqt + tana, 5 daqiqa), maxfiy kalit faqat bazada.
+- **Summalar to'qnashmaydi**: SlayderAi'ning o'z so'rovlari va boshqa botlarniki bitta umumiy band summalar ro'yxatidan
+  tanlanadi. Shuning uchun bir xil summa hech qachon ikki joyda kutilmaydi.
+- To'lov tushganda boshqa botga **imzolangan xabar** yuboriladi. Yetib bormasa, fon xizmati 20 martagacha qayta urinadi.
+  Mijoz bot «Tekshirish» bilan o'zi ham so'raydi.
+- Userbot rejimida boshqa bot to'lovi kutilayotgan paytda ham xabarlar o'qib turiladi.
+- **`/payhub`** (admin): kassa manzili, maxfiy kalit, 30 kunlik hisobot. `/payhub yangi` — yangi kalit, `/payhub o'chir` — o'chirish.
+  `/humo` hisobotida boshqa botga ketgan to'lovlar 🔗 belgisi bilan ko'rinadi.
+
+**O'rnatish**: `/yangilash` → `/payhub` → chiqqan ikki qiymatni boshqa botning `config.php` fayliga yozing.
+
 # studybot 14-20 — 🎁 KANALGA OBUNA BONUSI
 
 Mijoz kanalga obuna bo'ladi → bot **haqiqatan obuna bo'lganini tekshiradi** → balansga pul tushadi.

@@ -32,6 +32,7 @@ require_once __DIR__ . '/lib/UzSpeak.php';
 require_once __DIR__ . '/lib/Voice.php';
 require_once __DIR__ . '/lib/LiveVoice.php';
 require_once __DIR__ . '/lib/ChannelBonus.php';
+require_once __DIR__ . '/lib/PayHub.php';
 
 /**
  * Har chaqiruvda yangi PDO ulanish qaytaradi.
