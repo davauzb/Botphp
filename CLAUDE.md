@@ -9,6 +9,7 @@ Foydalanuvchi o'zbekcha yozadi, javob ham o'zbekcha.
   - 2-qismdan boshlab birinchi qator — oldingi qism cliffhangeriga javob beradigan qisqa ko'prik ("O'sha kundan keyin...", "Oldingi qismda ..."), boshqa sahnadan flash-forward hook emas.
   - Har qism oxiridagi cliffhanger keyingi qism birinchi sahnasini va'da qilsin; keyingi qism shu va'dani bajarsin.
   - Sahnalar manga tartibida; voqea tartibini buzadigan "kelajakdan" kadr faqat 1-qism hookida.
+  - Videoda ko'rsatilmaydigan voqeani (manga bu bobda ko'rsatmagan sahna) va'da qilmaslik; ko'rsatilmagan narsa faqat sir sifatida tilga olinadi.
   - Ssenariylarni yozgach, qismlar chegarasini (oxiri → keyingi boshi) alohida tekshirish.
 - Oxirida "DAVOMI N-QISMDA".
 - Instagram'ga faqat foydalanuvchi har bir post uchun aniq aytganda joylanadi.
