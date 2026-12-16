@@ -1,0 +1,5 @@
+# Faqat bot.php tashqaridan ochiladi
+<FilesMatch "^(config|config\.example|bootstrap|worker|setwebhook)\.php$">
+    Require all denied
+</FilesMatch>
+RedirectMatch 403 /(data|src|tests)/
