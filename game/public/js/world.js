@@ -4,7 +4,7 @@ import { heightAt, WORLD_R, WATER_Y, FOUNTAIN, HOUSES, VILLAGE_R, mulberry32 } f
 
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...opts });
 
-export function buildWorld(scene) {
+export function buildWorld(scene, { shadowSize = 2048 } = {}) {
   const colliders = [];   // {x, z, r}
   const animated = [];
 
@@ -23,7 +23,7 @@ export function buildWorld(scene) {
   scene.add(new THREE.HemisphereLight(0xdff1ff, 0x5a7a3a, 1.1));
   const sun = new THREE.DirectionalLight(0xfff2d6, 2.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   const sc = sun.shadow.camera;
   sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 200;
   sun.shadow.bias = -0.0005;

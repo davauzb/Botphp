@@ -2,7 +2,10 @@
 <html lang="uz">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Afsonaland — ochiq dunyo</title>
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js" } }</script>
@@ -31,13 +34,22 @@
       <div id="team"></div>
     </div>
     <div id="topRight">
-      <div id="online" class="panel small">👥 0</div>
+      <div class="row-top">
+        <button id="btnChat" class="mbtn small" aria-label="Chat">💬</button>
+        <div id="online" class="panel small">👥 0</div>
+      </div>
       <canvas id="minimap" width="170" height="170"></canvas>
     </div>
     <div id="prompt" hidden></div>
     <div id="chat" class="panel small">
       <div id="chatLog"></div>
       <input id="chatInput" maxlength="200" placeholder="Enter — xabar yozish" autocomplete="off">
+    </div>
+    <!-- Telefon boshqaruvi -->
+    <div id="mobile">
+      <div id="joy"><div id="joyKnob"></div></div>
+      <button id="btnAction" class="mbtn big" aria-label="Harakat">✋</button>
+      <button id="btnJump" class="mbtn" aria-label="Sakrash">⤒</button>
     </div>
     <div id="help">WASD — yurish · Shift — yugurish · Space — sakrash · Sichqonchani torting — kamera · G'ildirak — yaqinlashish · E — harakat</div>
   </div>

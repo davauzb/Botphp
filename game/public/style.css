@@ -89,3 +89,75 @@ button:disabled { opacity: .4; cursor: default; }
   #bBottom { grid-template-columns: 1fr; }
   #chat { width: 260px; } #help { display: none; }
 }
+
+/* ───────────── Telefon boshqaruvi ───────────── */
+#game, #joy, .mbtn, #battle { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.row-top { display: flex; gap: 8px; align-items: center; }
+#mobile, #btnChat { display: none; }
+#prompt { cursor: pointer; }
+
+body.touch #mobile { display: block; }
+body.touch #btnChat { display: grid; }
+body.touch.inBattle #mobile, body.inBattle #chat { display: none !important; }
+
+#joy { position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.28); z-index: 6; display: grid; place-items: center; transition: background .15s; }
+#joy.on { background: rgba(255,255,255,.18); }
+#joyKnob { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; transition: transform .05s; }
+.mbtn { position: fixed; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; font-size: 26px; background: rgba(12,22,38,.65); border: 2px solid rgba(255,255,255,.3); z-index: 6; }
+.mbtn.down { transform: scale(.9); background: rgba(255,255,255,.3); }
+.mbtn.big { width: 84px; height: 84px; font-size: 34px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); opacity: .55; }
+.mbtn.big.ready { opacity: 1; background: linear-gradient(135deg, #ffb703, #fb8500); border-color: #fff; animation: pulse 1.2s infinite; }
+#btnJump { right: calc(122px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
+.mbtn.small { position: relative; width: 42px; height: 42px; font-size: 20px; }
+#btnChat.unread::after { content: ''; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+
+/* Telefonda chat faqat 💬 bosilganda ochiladi */
+body.touch:not(.chatOpen) #chat { display: none; }
+body.touch #chat { left: 50%; transform: translateX(-50%); top: 60px; bottom: auto; width: min(420px, 70vw); }
+body.touch #help { display: none; }
+body.touch #prompt { bottom: calc(130px + env(safe-area-inset-bottom)); font-size: 15px; }
+
+/* Kichik ekranlar */
+@media (max-width: 900px), (max-height: 500px) {
+  #teamPanel { width: 190px; padding: 6px 8px; max-height: 45vh; overflow-y: auto; }
+  #teamPanel .title { font-size: 13px; margin-bottom: 2px; }
+  .mon { padding: 3px 4px; gap: 6px; }
+  .mon .em { font-size: 18px; width: 22px; }
+  .mon .info { font-size: 11.5px; }
+  #minimap { width: 110px; height: 110px; }
+  #online { font-size: 13px; }
+  .overlay { overflow-y: auto; place-items: start center; padding: 12px 0; }
+  .login-panel { padding: 16px; }
+  .login-panel h1 { font-size: 30px; }
+  .sub { margin: 4px 0 10px; font-size: 14px; }
+  .starter { padding: 8px 6px; }
+  .starter .em { font-size: 26px; }
+  .starter small { display: none; }
+  #starters { margin: 8px 0 12px; }
+  /* jang */
+  .bcard { width: min(260px, 44vw); padding: 8px 10px; }
+  .bcard .bname { font-size: 13px; }
+  .bcard.mine { left: 12px; top: 10px; } .bcard.enemy { right: 12px; top: 10px; }
+  #bBottom { grid-template-columns: 1fr 1.3fr; gap: 10px; padding: 10px; bottom: 8px; }
+  #bLog { font-size: 12.5px; max-height: 120px; }
+  #bActions button { padding: 8px 10px; font-size: 14px; }
+}
+@media (max-width: 600px) {
+  #bBottom { grid-template-columns: 1fr; }
+  #bLog { max-height: 70px; }
+  .bcard.mine, .bcard.enemy { top: 150px; }
+}
+
+/* Jang paytida ortiqcha panellar yashiriladi */
+body.inBattle #teamPanel, body.inBattle #topRight { display: none !important; }
+@media (max-height: 500px) {
+  #bBottom { grid-template-columns: 1fr 1.5fr; padding: 8px; gap: 8px; width: min(900px, 98vw); bottom: 6px; }
+  #bLog { max-height: 84px; font-size: 12px; line-height: 1.35; }
+  #bActions { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #bActions button { padding: 7px 6px; font-size: 13px; }
+  #bActions button small { display: none; }
+  .bcard { width: min(240px, 40vw); padding: 6px 10px; }
+  .bcard .bname { font-size: 12px; margin-bottom: 4px; }
+  .bar { height: 9px; }
+  .bhp { font-size: 11px; margin-top: 2px; }
+}

@@ -8,8 +8,12 @@ const $ = (id) => document.getElementById(id);
 
 // ───────────── Render ─────────────
 
+// Telefon/planshet (sensorli ekran) ekanini aniqlash
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+
 const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2)); // telefonda tezroq ishlashi uchun
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -18,7 +22,7 @@ renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1500);
-const world = buildWorld(scene);
+const world = buildWorld(scene, { shadowSize: isTouch ? 1024 : 2048 });
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -85,6 +89,11 @@ function join() {
   const name = $('nameInput').value.trim();
   if (name.length < 2) { $('loginError').textContent = 'Ismingizni yozing (kamida 2 harf)'; return; }
   localStorage.setItem('afsona_name', name);
+  if (isTouch && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.()
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  }
   $('loginError').textContent = '';
   const send = () => net({ t: 'join', name, starter });
   if (ws?.readyState === 1) return send();
@@ -266,6 +275,7 @@ function onChat(msg) {
   log.append(line);
   while (log.children.length > 60) log.firstChild.remove();
   log.scrollTop = log.scrollHeight;
+  if (isTouch && !document.body.classList.contains('chatOpen') && !msg.sys) $('btnChat').classList.add('unread');
   if (!msg.sys) {
     const holder = msg.id === myId ? me : others.get(msg.id);
     if (holder) showBubble(holder, msg.text);
@@ -350,7 +360,7 @@ function onBattle(msg) {
     battle.camYaw = Math.atan2(battle.dir.x, battle.dir.y) - Math.PI / 2; // o'zimizniki chapda, dushman o'ngda
     $('battle').hidden = false;
     $('prompt').hidden = true;
-    $('chat').hidden = true;
+    document.body.classList.add('inBattle');
     w.label.visible = false;
     $('bLog').innerHTML = '';
   }
@@ -462,7 +472,7 @@ function act(a) {
 function closeBattle() {
   battle = null;
   $('battle').hidden = true;
-  $('chat').hidden = false;
+  document.body.classList.remove('inBattle');
   renderTeam();
 }
 
@@ -470,7 +480,6 @@ function closeBattle() {
 
 const keys = {};
 let camYaw = 0, camPitch = 0.38, camDist = 10;
-let dragging = false;
 
 addEventListener('keydown', (e) => {
   if (document.activeElement?.tagName === 'INPUT') return;
@@ -484,21 +493,96 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const cv = $('game');
-cv.addEventListener('pointerdown', (e) => { dragging = true; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointerup', () => { dragging = false; });
+// Kamera: sichqoncha yoki barmoq bilan tortish, ikki barmoq bilan yaqinlashtirish
+const pointers = new Map();
+let pinchDist = 0;
+const pinchNow = () => {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) pinchDist = pinchNow();
+});
+const endPointer = (e) => { pointers.delete(e.pointerId); };
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('pointermove', (e) => {
-  if (!dragging || battle) return;
-  camYaw -= e.movementX * 0.006;
-  camPitch = Math.min(1.25, Math.max(0.05, camPitch + e.movementY * 0.004));
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (battle) return;
+  if (pointers.size >= 2) {
+    const d = pinchNow();
+    camDist = Math.min(22, Math.max(4, camDist - (d - pinchDist) * 0.03));
+    pinchDist = d;
+    return;
+  }
+  const k = e.pointerType === 'touch' ? 1.4 : 1;
+  camYaw -= dx * 0.006 * k;
+  camPitch = Math.min(1.25, Math.max(0.05, camPitch + dy * 0.004 * k));
 });
 cv.addEventListener('wheel', (e) => { camDist = Math.min(22, Math.max(4, camDist + e.deltaY * 0.01)); }, { passive: true });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ───────────── Telefon boshqaruvi ─────────────
+
+const joy = { x: 0, y: 0, id: null };
+let jumpPressed = false;
+{
+  const base = $('joy'), knob = $('joyKnob');
+  const R = 50;
+  const move = (e) => {
+    const r = base.getBoundingClientRect();
+    let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(x, y);
+    if (d > R) { x = x / d * R; y = y / d * R; }
+    joy.x = x / R; joy.y = y / R;
+    knob.style.transform = `translate(${x}px, ${y}px)`;
+  };
+  const end = (e) => {
+    if (e.pointerId !== joy.id) return;
+    joy.id = null; joy.x = 0; joy.y = 0;
+    knob.style.transform = '';
+    base.classList.remove('on');
+  };
+  base.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joy.id = e.pointerId;
+    base.setPointerCapture(e.pointerId);
+    base.classList.add('on');
+    move(e);
+  });
+  base.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) move(e); });
+  base.addEventListener('pointerup', end);
+  base.addEventListener('pointercancel', end);
+
+  const hold = (btn, on, off) => {
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.classList.add('down'); on(); });
+    const up = () => { btn.classList.remove('down'); off?.(); };
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  };
+  hold($('btnJump'), () => { jumpPressed = true; }, () => { jumpPressed = false; });
+  hold($('btnAction'), () => interact());
+  $('btnChat').addEventListener('click', () => {
+    const open = document.body.classList.toggle('chatOpen');
+    $('btnChat').classList.remove('unread');
+    if (open) $('chatLog').scrollTop = 1e6;
+  });
+  $('prompt').addEventListener('click', () => interact());
+  if (isTouch) $('chatInput').placeholder = 'Xabar yozing...';
+  if (isTouch) $('help').textContent = "Chap — joystik (oxirigacha bossangiz yuguradi) · O'ng tomonni torting — kamera · Ikki barmoq — yaqinlashtirish";
+}
 
 function nearFountain() {
   return Math.hypot(me.pos.x - FOUNTAIN.x, me.pos.z - FOUNTAIN.z) < 7;
 }
 function nearestWild() {
-  let best = null, bd = 4.5;
+  let best = null, bd = 5.5;
   for (const [id, w] of wilds) {
     if (w.busy) continue;
     const d = Math.hypot(w.model.position.x - me.pos.x, w.model.position.z - me.pos.z);
@@ -517,6 +601,7 @@ function updatePrompt() {
   const p = $('prompt');
   if (battle) { p.hidden = true; return; }
   let text = null;
+  const btn = $('btnAction');
   if (nearFountain()) text = 'Jonivorlarni davolash 💖';
   else {
     const n = nearestWild();
@@ -525,10 +610,12 @@ function updatePrompt() {
       text = `${s.emoji} ${s.name} (Lv ${n.w.level}) bilan jang qilish`;
     }
   }
+  btn.classList.toggle('ready', !!text);
+  btn.textContent = !text ? '✋' : nearFountain() ? '💖' : '⚔️';
   if (!text) { p.hidden = true; return; }
   if (p.dataset.text !== text) {
     p.innerHTML = '';
-    p.append(el('kbd', null, 'E'), document.createTextNode(text));
+    p.append(el('kbd', null, isTouch ? '👆' : 'E'), document.createTextNode(text));
     p.dataset.text = text;
   }
   p.hidden = false;
@@ -538,17 +625,19 @@ function updatePrompt() {
 
 function updateMe(dt, t) {
   let moving = false;
-  const running = keys.ShiftLeft || keys.ShiftRight;
+  const joyMag = Math.hypot(joy.x, joy.y);
+  const running = keys.ShiftLeft || keys.ShiftRight || joyMag > 0.92;
   if (!battle) {
-    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-    const str = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    let str = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (joyMag > 0.15) { fwd = -joy.y; str = joy.x; }
     const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
     let mx = -sy * fwd + cy * str, mz = -cy * fwd - sy * str;
     const len = Math.hypot(mx, mz);
     if (len > 0) {
       moving = true;
       mx /= len; mz /= len;
-      const speed = running ? 11 : 6;
+      const speed = running ? 11 : joyMag > 0.15 ? 6 * Math.max(0.45, joyMag / 0.92) : 6;
       const nx = me.pos.x + mx * speed * dt, nz = me.pos.z + mz * speed * dt;
       if (heightAt(nx, nz) > WATER_Y - 1.3 && Math.hypot(nx, nz) < WORLD_R - 6) {
         me.pos.x = nx; me.pos.z = nz;
@@ -556,7 +645,7 @@ function updateMe(dt, t) {
       me.ry = lerpAngle(me.ry, Math.atan2(mx, mz), dt * 12);
     }
     resolveCollisions(me.pos, world.colliders);
-    if (keys.Space && me.onGround) { me.vy = 8.5; me.onGround = false; }
+    if ((keys.Space || jumpPressed) && me.onGround) { me.vy = 8.5; me.onGround = false; }
   } else {
     // jangda qahramon jonivorining orqasida, kameradan nariroqda turadi
     const w = battle.wild.model.position;
@@ -627,6 +716,7 @@ function updateCamera(dt) {
     const w = battle.wild.model.position;
     camTarget.set((w.x + me.pet.position.x) / 2, (w.y + me.pet.position.y) / 2 + 1, (w.z + me.pet.position.z) / 2);
     yaw = battle.camYaw; pitch = 0.3; dist = 9.5;
+    camTarget.y -= innerHeight < 500 ? 1.6 : 0.6; // jonivorlar panel ustida, ekranning yuqori qismida ko'rinsin
   } else {
     camTarget.set(me.pos.x, me.pos.y + 1.7, me.pos.z);
   }

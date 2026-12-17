@@ -21,6 +21,18 @@ Keyin brauzerda oching: **http://localhost:3000**. Do'stlaringiz bilan o'ynash u
 | E | Jonivor bilan jang / favvorada davolanish |
 | Enter | Chatga yozish |
 
+### 📱 Telefonda
+| Boshqaruv | Harakat |
+|---|---|
+| Chapdagi joystik | Yurish (oxirigacha surilsa — yugurish) |
+| ⤒ tugmasi | Sakrash |
+| ✋ / ⚔️ / 💖 tugmasi | Jang yoki davolanish (yaqinda jonivor bo'lsa yonib turadi) |
+| Ekranni barmoq bilan tortish | Kamerani aylantirish |
+| Ikki barmoq bilan qisish | Yaqinlashtirish |
+| 💬 | Chatni ochish/yopish |
+
+Telefonda «O'ynash» bosilganda o'yin to'liq ekranga o'tadi (Android). Telefonni yotiq holatda ushlash qulayroq.
+
 ## Nimalar bor
 - **Ochiq 3D dunyo «Yashil vodiy»:** tepaliklar, ko'llar, o'rmonlar, tog'lar, qishloq, bulutlar
 - **Multiplayer:** o'yinchilar bir-birini real vaqtda ko'radi, chat yozadi, gap pufakchasi chiqadi
