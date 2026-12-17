@@ -1,13 +1,55 @@
-// Osmon: kun va tun tsikli, quyosh va oy, yulduzlar, shu'lalar (tunda) va gul changlari (kunduzi).
+// Osmon: kun va tun tsikli (realistik rejimda — fizik atmosfera va bulutlar), quyosh va oy, yulduzlar, shu'lalar (tunda) va gul changlari (kunduzi).
 import * as THREE from 'three';
 import { WORLD_R, VILLAGE_R } from '../../shared/game.js';
-import { GLSL_HEIGHT } from './fx.js';
+import { GLSL_HEIGHT, REAL } from './fx.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 
 const C = (h) => new THREE.Color(h);
 const DAY_TOP = C(0x1f6fe0), DAY_HORIZON = C(0xa9d8ff);
 const NIGHT_TOP = C(0x060a1c), NIGHT_HORIZON = C(0x1a2244);
 const SUNSET = C(0xff9a5c), SUN_WARM = C(0xfff1d6), SUN_ORANGE = C(0xff8a3d);
 const tmp = new THREE.Color();
+const HAZE = C(0xc4d6e6);
+
+/**
+ * Atrof-muhit xaritasi (IBL): osmonni har necha soniyada kub xaritaga chizib,
+ * PBR materiallarga aks va yumshoq yorug'lik beradi.
+ */
+function createEnvironment(skyMaterial, lowQuality) {
+  const envScene = new THREE.Scene();
+  // alohida nusxa: quyosh gardishisiz va xiraroq (aks juda yorqin bo'lmasin)
+  const envMat = skyMaterial.clone();
+  const skyMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), envMat);
+  skyMesh.scale.setScalar(100);
+  envScene.add(skyMesh);
+  // pastki yarim shar — yer (o't va tuproq rangi)
+  const groundMat = new THREE.MeshBasicMaterial({ color: 0x2d3a1f, side: THREE.BackSide });
+  const ground = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 8, 0, Math.PI * 2, Math.PI / 2 + 0.03, Math.PI / 2), groundMat);
+  envScene.add(ground);
+  let pmrem = null, rt = null, last = -1e9;
+  const groundDay = new THREE.Color(0x3b4a26), groundNight = new THREE.Color(0x05070a);
+  return {
+    update(t, scene, day) {
+      if (t - last < (lowQuality ? 6 : 3) && rt) return;
+      last = t;
+      const renderer = scene.userData.renderer;
+      if (!renderer) return;
+      pmrem ??= new THREE.PMREMGenerator(renderer);
+      groundMat.color.copy(groundNight).lerp(groundDay, day);
+      for (const k in envMat.uniforms) {
+        const src = skyMaterial.uniforms[k].value;
+        if (src?.isVector3) envMat.uniforms[k].value.copy(src); else envMat.uniforms[k].value = src;
+      }
+      envMat.uniforms.showSunDisc.value = 0;
+      envMat.uniforms.skyGain.value = 0.3;
+      const next = pmrem.fromScene(envScene, 0, 0.1, 200);
+      scene.environment = next.texture;
+      rt?.dispose();
+      rt = next;
+      scene.environmentIntensity = 0.15 + 0.45 * day;
+    },
+  };
+}
 
 export function createSky(scene, { lowQuality = false } = {}) {
   // ── Osmon gumbazi ──
@@ -44,7 +86,41 @@ export function createSky(scene, { lowQuality = false } = {}) {
   );
   sky.renderOrder = -10;
   scene.add(sky);
-  scene.fog = new THREE.Fog(DAY_HORIZON.clone(), 120, 420);
+  scene.fog = REAL ? new THREE.Fog(DAY_HORIZON.clone(), 90, 560) : new THREE.Fog(DAY_HORIZON.clone(), 120, 420);
+
+  // ── Realistik atmosfera (Rayleigh/Mie sochilishi + hajmli bulutlar) ──
+  let atmo = null, envSys = null;
+  if (REAL) {
+    sky.visible = false;
+    atmo = new Sky();
+    atmo.scale.setScalar(1000);
+    const u = atmo.material.uniforms;
+    u.skyGain = { value: 1 };
+    u.uNight = { value: 0 };
+    u.moonDir = { value: new THREE.Vector3(0, -1, 0) };
+    Object.assign(atmo.material, { fog: false });
+    atmo.material.fragmentShader = atmo.material.fragmentShader
+      .replace('uniform float time;', 'uniform float time; uniform float skyGain, uNight; uniform vec3 moonDir;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', `
+        texColor *= skyGain;
+        // tungi osmon: to'q ko'k gradient va oy
+        float hN = max(direction.y, 0.0);
+        vec3 nightCol = mix(vec3(0.016, 0.026, 0.06), vec3(0.003, 0.006, 0.02), pow(hN, 0.5));
+        float md = max(dot(direction, moonDir), 0.0);
+        nightCol += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99955, 0.9997, md) * 2.4 + pow(md, 60.0) * 0.06);
+        texColor += nightCol * uNight;
+        gl_FragColor = vec4( texColor, 1.0 );`);
+    Object.assign(u.turbidity, { value: 4.5 });
+    u.rayleigh.value = 1.6;
+    u.mieCoefficient.value = 0.004;
+    u.mieDirectionalG.value = 0.82;
+    u.cloudCoverage.value = 0.36;
+    u.cloudDensity.value = 0.5;
+    u.cloudElevation.value = 0.55;
+    atmo.renderOrder = -10;
+    scene.add(atmo);
+    envSys = createEnvironment(atmo.material, lowQuality);
+  }
 
   // ── Yulduzlar ──
   const starCount = 1600;
@@ -151,25 +227,36 @@ export function createSky(scene, { lowQuality = false } = {}) {
       const sunset = (1 - THREE.MathUtils.smoothstep(Math.abs(elev), 0.0, 0.3)) * (elev > -0.25 ? 1 : 0);
       Object.assign(state, { day, night, sunset });
 
+      if (atmo) {
+        const u = atmo.material.uniforms;
+        u.sunPosition.value.copy(sunDir);
+        u.moonDir.value.copy(sunDir).negate();
+        u.time.value = t;
+        u.skyGain.value = 0.55 + sunset * 0.5;
+        u.uNight.value = THREE.MathUtils.smoothstep(night, 0.2, 0.9);
+        atmo.position.copy(camera.position);
+        envSys.update(t, scene, day);
+      }
       skyU.uTop.value.copy(NIGHT_TOP).lerp(DAY_TOP, day);
       skyU.uHorizon.value.copy(NIGHT_HORIZON).lerp(DAY_HORIZON, day).lerp(SUNSET, sunset * 0.75);
       skyU.uSunColor.value.copy(SUN_WARM).lerp(SUN_ORANGE, sunset);
       skyU.uSunDir.value.copy(sunDir);
       skyU.uNight.value = night;
       scene.fog.color.copy(skyU.uHorizon.value);
+      if (REAL) scene.fog.color.lerp(HAZE, day * (1 - sunset) * 0.6);
 
       // quyosh kunduzi, oy kechasi — ikkalasi ham ufqda so'nadi, sakrash bo'lmaydi
       if (elev >= 0) {
         sun.position.copy(center).addScaledVector(sunDir, 90);
         sun.color.copy(SUN_WARM).lerp(SUN_ORANGE, sunset * 0.8);
-        sun.intensity = 2.2 * THREE.MathUtils.smoothstep(elev, 0.0, 0.18);
+        sun.intensity = (REAL ? 2.8 : 2.2) * THREE.MathUtils.smoothstep(elev, 0.0, 0.18);
       } else {
         sun.position.copy(center).addScaledVector(sunDir, -90);
         sun.color.set(0x8fa8ff);
         sun.intensity = 0.6 * THREE.MathUtils.smoothstep(-elev, 0.0, 0.18);
       }
       sun.target.position.copy(center);
-      hemi.intensity = 0.35 + 0.55 * day;
+      hemi.intensity = REAL ? 0.15 + 0.3 * day : 0.35 + 0.55 * day;
       hemi.color.copy(tmp.set(0x5566aa)).lerp(C(0xdff1ff), day);
       hemi.groundColor.copy(tmp.set(0x1a2230)).lerp(C(0x4a6a32), day);
 

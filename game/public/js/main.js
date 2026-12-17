@@ -6,7 +6,7 @@ import { buildWorld, resolveCollisions } from './world.js';
 import { createCreature, createPlayer, makeLabel } from './models.js';
 import { createSky } from './sky.js';
 import { createGrass } from './grass.js';
-import { createComposer } from './fx.js';
+import { createComposer, STYLE, setStyle } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (isTouch) document.body.classList.add('touch');
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: false }); // silliqlash composer'da (MSAA)
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2)); // telefonda tezroq ishlashi uchun
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -25,8 +25,9 @@ renderer.toneMapping = THREE.NeutralToneMapping; // ranglarni to'yingan saqlaydi
 renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
+scene.userData.renderer = renderer; // osmon atrof-muhit xaritasi uchun
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1500);
-const world = buildWorld(scene);
+const world = buildWorld(scene, { lowQuality: isTouch });
 const sky = createSky(scene, { lowQuality: isTouch });
 const grass = createGrass(scene, { lowQuality: isTouch });
 const post = createComposer(renderer, scene, camera, { lowQuality: isTouch });
@@ -101,6 +102,11 @@ for (const id of SPECIES_IDS) {
   $('starters').append(card);
 }
 $('nameInput').value = store.get('afsona_name') || '';
+// Grafika uslubi: tanlansa saqlanadi va sahifa qayta yuklanadi
+for (const b of document.querySelectorAll('#styleToggle button')) {
+  b.classList.toggle('on', b.dataset.style === STYLE);
+  b.onclick = () => { if (b.dataset.style !== STYLE) { setStyle(b.dataset.style); location.reload(); } };
+}
 if (OFFLINE) $('modeNote').textContent = "🎮 Yakka rejim: o'yin brauzeringizda ishlaydi, boshqa ovchilar — botlar.";
 $('playBtn').onclick = join;
 $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });

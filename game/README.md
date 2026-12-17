@@ -40,7 +40,21 @@ Bu faylni istalgan joyda ochish mumkin, internet ham shart emas. Yakka rejimda y
 
 Telefonda «O'ynash» bosilganda o'yin to'liq ekranga o'tadi (Android). Telefonni yotiq holatda ushlash qulayroq.
 
-## Grafika (A bosqichi)
+## Grafika uslubi: Realistik yoki Anime
+Kirish ekranida **Grafika: 🎥 Realistik / 🎨 Anime** tugmasi bor (tanlov brauzerda saqlanadi). Standart — realistik.
+
+**Realistik rejim:**
+- **PBR materiallar:** g'adir-budurlik, metall, yaltiroq qoplama (clearcoat), mato yumshoqligi (sheen)
+- **Protsedural teksturalar** (rasm faylsiz, kodda chiziladi): o't, tuproq, qoya, qum, qor, po'stloq, tosh, suvoq, yog'och, cherepitsa, mo'yna, tangacha, nam teri, toshbaqa kosasi, lava yoriqlari, bo'rtiq (normal) xaritalari bilan
+- **Fizik osmon:** Rayleigh/Mie atmosfera sochilishi, harakatlanuvchi hajmli bulutlar, oy; osmondan atrof-muhit yoritishi (IBL) va akslar
+- **Relyef:** 5 qatlam qiyalik va balandlikka qarab aralashadi, qoyalar uch tomonlama proyeksiyada, qishloq yo'llari tuproq va toshdan
+- **Daraxtlar:** po'stloqli tana va shoxlar, barg va igna «kartalari»; notekis moxli toshlar; poyali gullar
+- **Uylar:** tosh poydevor, yog'och to'sinlar, deraza romlari, oyna; metall fonuslar, tosh favvora
+- **Odam:** tizza va tirsakli oyoq-qo'llar, kaft, yuz (ko'z, qosh, burun, quloq), soch, jilet, kamar, etik
+- **Jonivorlar:** mo'ynali tulkicha, lava yoriqli kaltakesak, yaltiroq nam baqa, plastinkali kosali toshbaqa; qorachiqli ko'zlar, tizzalar bukiladi, nafas oladi
+- **Post-processing:** MSAA silliqlash, yumshoq bloom, rang korreksiyasi va vinyetka
+
+## Grafika (A bosqichi, anime rejimi)
 - **Toon (cel) shading:** Genshin uslubidagi bosqichli yorug'lik va soyalar
 - **Kontur chiziqlar:** personaj, jonivor va binolar atrofida (yaqin masofada)
 - **Bloom:** fonuslar, kristall, jonivorlarning olovi va yashini porlaydi
@@ -73,8 +87,10 @@ game/
         ├── world.js   — dunyo (relyef, suv, o'rmon, qishloq, fonuslar)
         ├── sky.js     — osmon, kun/tun, yulduzlar, shu'lalar
         ├── grass.js   — shamoldagi maysalar
-        ├── fx.js      — toon material, kontur chiziq, bloom
-        └── models.js  — 3D modellar (qahramon, jonivorlar)
+        ├── fx.js      — materiallar (PBR yoki toon), kontur chiziq, post-processing
+        ├── textures.js — protsedural teksturalar va bo'rtiq xaritalari
+        ├── models.js  — 3D modellar (anime) va umumiy animatsiya
+        └── models-real.js — batafsil realistik modellar
 ```
 
 ## Keyingi bosqichlar

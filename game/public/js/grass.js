@@ -2,13 +2,13 @@
 // o'yinchi yurganda maysa «to'ri» u bilan birga siljiydi (har bir o't joyida qoladi).
 import * as THREE from 'three';
 import { WORLD_R, VILLAGE_R, WATER_Y } from '../../shared/game.js';
-import { GLSL_HEIGHT } from './fx.js';
+import { GLSL_HEIGHT, REAL } from './fx.js';
 
 export function createGrass(scene, { lowQuality = false } = {}) {
   const AREA = lowQuality ? 56 : 84;
-  const COUNT = lowQuality ? 16000 : 52000;
+  const COUNT = (lowQuality ? 16000 : 52000) * (REAL ? 1.6 : 1);
 
-  const blade = new THREE.PlaneGeometry(0.16, 1, 1, 3);
+  const blade = new THREE.PlaneGeometry(REAL ? 0.085 : 0.16, 1, 1, 3);
   blade.translate(0, 0.5, 0);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = blade.index;
@@ -35,7 +35,7 @@ export function createGrass(scene, { lowQuality = false } = {}) {
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.DoubleSide,
-    defines: { WORLD_R: WORLD_R.toFixed(1), VILLAGE_R: VILLAGE_R.toFixed(1), WATER_Y: WATER_Y.toFixed(1), AREA: AREA.toFixed(1) },
+    defines: { ...(REAL ? { REAL: 1 } : {}), WORLD_R: WORLD_R.toFixed(1), VILLAGE_R: VILLAGE_R.toFixed(1), WATER_Y: WATER_Y.toFixed(1), AREA: AREA.toFixed(1) },
     vertexShader: GLSL_HEIGHT + /* glsl */`
       attribute vec2 aOffset; attribute vec3 aRand;
       uniform float uTime; uniform vec3 uCenter, uPlayer;
@@ -51,6 +51,9 @@ export function createGrass(scene, { lowQuality = false } = {}) {
         keep *= 1.0 - (1.0 - step(2.2, road)) * step(d, VILLAGE_R + 8.0);
         float fade = 1.0 - smoothstep(AREA * 0.32, AREA * 0.5, length(local));
         float s = (0.3 + aRand.x * 0.5) * keep * fade;
+      #ifdef REAL
+        s *= 0.75;
+      #endif
 
         vec3 p = position;
         p.x *= (1.0 - uv.y * 0.9) * (0.8 + aRand.z * 0.6);
@@ -73,14 +76,26 @@ export function createGrass(scene, { lowQuality = false } = {}) {
         gl_Position = projectionMatrix * mv;
         vH = uv.y;
         vShade = 0.85 + aRand.z * 0.3;
+      #ifdef REAL
+        // tabiiy rang farqi: ba'zi o'tlar sarg'ish, ba'zilari to'q
+        vShade *= 0.8 + 0.4 * fract(sin(dot(floor(wp * 0.15), vec2(12.9, 78.2))) * 43758.5);
+      #endif
         vFog = -mv.z;
       }`,
     fragmentShader: /* glsl */`
       uniform float uLight; uniform vec3 uFogColor; uniform float uFogNear, uFogFar;
       varying float vH; varying float vShade; varying float vFog;
       void main() {
+      #ifdef REAL
+        // pastki qismi soyada (AO), uchi quyoshda tiniq (o't bargidan yorug'lik o'tadi)
+        vec3 base = vec3(0.025, 0.07, 0.015), mid = vec3(0.13, 0.25, 0.05), tip = vec3(0.3, 0.44, 0.11);
+        vec3 col = mix(base, mid, smoothstep(0.0, 0.45, vH));
+        col = mix(col, tip, smoothstep(0.45, 1.0, vH));
+        col *= vShade * uLight;
+      #else
         vec3 base = vec3(0.07, 0.26, 0.05), tip = vec3(0.36, 0.66, 0.16);
         vec3 col = mix(base, tip, smoothstep(0.0, 1.0, vH)) * vShade * uLight;
+      #endif
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, vFog));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>

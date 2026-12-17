@@ -1,6 +1,7 @@
 // 3D modellar: o'yinchi qahramoni, jonivorlar, ism yorliqlari.
 import * as THREE from 'three';
-import { toon, addOutline } from './fx.js';
+import { toon, addOutline, REAL } from './fx.js';
+import { REAL_BUILDERS, buildRealPlayer } from './models-real.js';
 
 const mat = (color, opts = {}) => toon(color, opts);
 const smooth = mat;
@@ -163,7 +164,7 @@ const BUILDERS = {
 };
 
 export function createCreature(species) {
-  const parts = BUILDERS[species]();
+  const parts = (REAL ? REAL_BUILDERS : BUILDERS)[species]();
   addOutline(parts.g, 0.03);
   const root = new THREE.Group();
   root.add(parts.g);
@@ -174,7 +175,14 @@ export function createCreature(species) {
       const tt = t + seed;
       const speed = moving ? 12 : 2.2;
       parts.g.position.y = moving ? Math.abs(Math.sin(tt * speed * 0.5)) * 0.12 : Math.sin(tt * 2) * 0.03;
-      parts.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(tt * speed + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6 : 0; });
+      parts.legs.forEach((l, i) => {
+        const a = moving ? Math.sin(tt * speed + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.6 : 0;
+        l.rotation.x = a;
+        // tizza: oyoq orqaga ketganda bukiladi
+        const knee = l.userData.knee;
+        if (knee) knee.rotation.x = (l.userData.front ? -1 : 1) * (0.15 + Math.max(0, l.userData.front ? a : -a) * 1.1);
+      });
+      if (REAL) parts.body.scale.y = (parts.body.userData.sy ??= parts.body.scale.y) * (1 + Math.sin(tt * 2.4) * 0.015); // nafas
       parts.head.rotation.y = moving ? 0 : Math.sin(tt * 0.7) * 0.3;
       if (parts.tail) parts.tail.rotation.y = Math.sin(tt * 4) * 0.35;
       if (parts.lava) parts.lava.scale.setScalar(1 + Math.sin(tt * 6) * 0.15);
@@ -198,6 +206,7 @@ function hashColor(str) {
 }
 
 export function createPlayer(name) {
+  if (REAL) return createRealPlayer(name);
   const root = new THREE.Group();
   const g = new THREE.Group();
   root.add(g);
@@ -244,6 +253,42 @@ export function createPlayer(name) {
         arm.rotation.x = airborne ? -1.2 : -a;
       }
       g.position.y = moving && !airborne ? Math.abs(Math.sin(t * sp)) * 0.08 : 0;
+    },
+  };
+  return root;
+}
+
+function createRealPlayer(name) {
+  const root = new THREE.Group();
+  const { g, head, limbs } = buildRealPlayer(hashColor(name).offsetHSL(0, -0.15, -0.08));
+  root.add(g);
+  let phase = 0, last = 0;
+  root.userData = {
+    setOutline() {},
+    update(t, moving, running, airborne) {
+      const dt = Math.min(0.1, t - last); last = t;
+      const sp = running ? 13 : 8.5;
+      phase += moving ? dt * sp : 0;
+      const k = moving ? 1 : 0;
+      for (const { arm, elbow, leg, knee, s } of limbs) {
+        const a = Math.sin(phase) * (running ? 0.85 : 0.55) * s * k;
+        if (airborne) {
+          leg.rotation.x = -0.7 * (s > 0 ? 1 : 0.4);
+          knee.rotation.x = 1.1;
+          arm.rotation.x = -1.4; elbow.rotation.x = -0.4;
+        } else {
+          leg.rotation.x = a;
+          // tizza oyoq orqaga ketayotganda bukiladi, oldinga chiqarishda to'g'rilanadi
+          knee.rotation.x = Math.max(0, Math.sin(phase + (s > 0 ? 0 : Math.PI) - 1.2)) * (running ? 1.3 : 0.8) * k + 0.04;
+          arm.rotation.x = -a * 0.9;
+          elbow.rotation.x = -(0.2 + (running ? 0.9 : 0.25) * k + Math.max(0, -a) * 0.4);
+        }
+      }
+      // yurganda tana chayqaladi, turganda nafas oladi
+      g.position.y = moving && !airborne ? Math.abs(Math.cos(phase)) * (running ? 0.07 : 0.035) : Math.sin(t * 1.8) * 0.006;
+      g.rotation.y = moving ? Math.sin(phase) * 0.06 : 0;
+      g.rotation.x = running && moving ? 0.12 : 0;
+      head.rotation.y = moving ? 0 : Math.sin(t * 0.4) * 0.25;
     },
   };
   return root;
