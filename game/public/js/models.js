@@ -1,8 +1,9 @@
 // 3D modellar: o'yinchi qahramoni, jonivorlar, ism yorliqlari.
 import * as THREE from 'three';
+import { toon, addOutline } from './fx.js';
 
-const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true, ...opts });
-const smooth = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...opts });
+const mat = (color, opts = {}) => toon(color, opts);
+const smooth = mat;
 
 function mesh(geo, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, material);
@@ -109,9 +110,7 @@ function buildOlovxon() {
 
 function buildShalola() {
   const g = new THREE.Group();
-  const water = new THREE.MeshStandardMaterial({
-    color: 0x4fb6ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.78, flatShading: false,
-  });
+  const water = toon(0x4fb6ff, { transparent: true, opacity: 0.8 });
   const body = mesh(new THREE.SphereGeometry(0.5, 20, 14), water, 0, 0.5, 0);
   body.scale.set(1, 0.78, 1);
   g.add(body);
@@ -165,11 +164,12 @@ const BUILDERS = {
 
 export function createCreature(species) {
   const parts = BUILDERS[species]();
+  addOutline(parts.g, 0.03);
   const root = new THREE.Group();
   root.add(parts.g);
   const seed = Math.random() * 10;
   root.userData = {
-    species, parts, lunge: 0,
+    species, parts, lunge: 0, setOutline: parts.g.userData.setOutline,
     update(t, moving) {
       const tt = t + seed;
       const speed = moving ? 12 : 2.2;
@@ -233,7 +233,9 @@ export function createPlayer(name) {
     g.add(leg);
     limbs.push({ arm, leg, s });
   }
+  addOutline(g, 0.03);
   root.userData = {
+    setOutline: g.userData.setOutline,
     update(t, moving, running, airborne) {
       const sp = running ? 14 : 9;
       for (const { arm, leg, s } of limbs) {

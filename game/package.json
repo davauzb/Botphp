@@ -5,10 +5,14 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",
     "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

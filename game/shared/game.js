@@ -146,3 +146,11 @@ export function speciesForPlace(x, z) {
   if (r < 0.7) return 'chaqmoqcha';
   return SPECIES_IDS[Math.floor(Math.random() * 4)];
 }
+
+// ── Kun va tun ──
+export const DAY_LENGTH = 600; // to'liq sutka, soniya (10 daqiqa: ~7 daq kun, ~3 daq tun)
+
+/** 0..1 — sutkaning qaysi qismi (0 = tong) */
+export function dayPhase(ms) {
+  return ((ms / 1000) % DAY_LENGTH) / DAY_LENGTH;
+}

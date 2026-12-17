@@ -1,8 +1,12 @@
 // Afsonaland — mijoz (brauzer) qismi.
 import * as THREE from 'three';
-import { SPECIES, SPECIES_IDS, TYPES, heightAt, WATER_Y, WORLD_R, FOUNTAIN, xpNeeded } from '/shared/game.js';
+import { SPECIES, SPECIES_IDS, TYPES, heightAt, WATER_Y, WORLD_R, FOUNTAIN, xpNeeded, dayPhase } from '../../shared/game.js';
+import { createGame } from '../../shared/core.js';
 import { buildWorld, resolveCollisions } from './world.js';
 import { createCreature, createPlayer, makeLabel } from './models.js';
+import { createSky } from './sky.js';
+import { createGrass } from './grass.js';
+import { createComposer } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,18 +21,31 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2)); // telefo
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NeutralToneMapping; // ranglarni to'yingan saqlaydi
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1500);
-const world = buildWorld(scene, { shadowSize: isTouch ? 1024 : 2048 });
+const world = buildWorld(scene);
+const sky = createSky(scene, { lowQuality: isTouch });
+const grass = createGrass(scene, { lowQuality: isTouch });
+const post = createComposer(renderer, scene, camera, { lowQuality: isTouch });
+
+// Qahramon yonidagi fonus — tunda atrofni yoritadi
+const torch = new THREE.PointLight(0xffc27a, 0, 16, 1.4);
+scene.add(torch);
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  post.setSize(innerWidth, innerHeight);
+  sky.resize();
 });
+
+// Kun/tun vaqti serverga moslanadi (hamma bir xil vaqtni ko'radi)
+let timeOffset = 0;
+let timeOverride = new URLSearchParams(location.search).has('vaqt') ? Number(new URLSearchParams(location.search).get('vaqt')) : null;
 
 // ───────────── Yordamchilar ─────────────
 
@@ -58,6 +75,14 @@ function wrap(text, n = 26) {
   return lines.slice(0, 4).join('\n');
 }
 
+// Server bo'lmasa (masalan, sahifa alohida ochilganda) o'yin brauzerning o'zida ishlaydi — «yakka rejim».
+const OFFLINE = !!window.AFSONA_OFFLINE || new URLSearchParams(location.search).has('offline') || location.protocol === 'file:';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* saqlab bo'lmaydi */ } },
+};
+
+
 // ───────────── Kirish oynasi ─────────────
 
 let starter = 'chaqmoqcha';
@@ -75,20 +100,52 @@ for (const id of SPECIES_IDS) {
   };
   $('starters').append(card);
 }
-$('nameInput').value = localStorage.getItem('afsona_name') || '';
+$('nameInput').value = store.get('afsona_name') || '';
+if (OFFLINE) $('modeNote').textContent = "🎮 Yakka rejim: o'yin brauzeringizda ishlaydi, boshqa ovchilar — botlar.";
 $('playBtn').onclick = join;
 $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
 
 // ───────────── Tarmoq ─────────────
 
-let ws = null;
+let conn = null;     // { send(msg), ready }
 let myId = null;
-const net = (msg) => { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); };
+let offline = OFFLINE;
+const net = (msg) => conn?.send(msg);
+
+function connectLocal() {
+  const game = createGame({
+    load: () => JSON.parse(store.get('afsona_save') || '{}'),
+    save: (data) => store.set('afsona_save', JSON.stringify(data)),
+    bots: 5,
+  });
+  game.start();
+  // Haqiqiy tarmoqdagidek: xabarlar nusxalanadi va keyingi «tik»da yetkaziladi
+  const client = game.connect((msg) => { const copy = structuredClone(msg); queueMicrotask(() => handle(copy)); });
+  offline = true;
+  conn = { ready: true, send: (msg) => { const copy = structuredClone(msg); queueMicrotask(() => client.message(copy)); } };
+}
+
+function connectServer(onReady) {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  let opened = false;
+  conn = { ready: false, send: (msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); } };
+  ws.onopen = () => { opened = true; conn.ready = true; onReady(); };
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = () => {
+    if (myId) { toast('⚠️ Server bilan aloqa uzildi. Sahifani yangilang.'); conn = null; return; }
+    if (!opened) {
+      // server topilmadi — yakka rejimga o'tamiz
+      toast("Server topilmadi — yakka rejimda o'ynaysiz");
+      connectLocal();
+      onReady();
+    }
+  };
+}
 
 function join() {
   const name = $('nameInput').value.trim();
   if (name.length < 2) { $('loginError').textContent = 'Ismingizni yozing (kamida 2 harf)'; return; }
-  localStorage.setItem('afsona_name', name);
+  store.set('afsona_name', name);
   if (isTouch && !document.fullscreenElement) {
     document.documentElement.requestFullscreen?.()
       .then(() => screen.orientation?.lock?.('landscape'))
@@ -96,15 +153,9 @@ function join() {
   }
   $('loginError').textContent = '';
   const send = () => net({ t: 'join', name, starter });
-  if (ws?.readyState === 1) return send();
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws.onopen = send;
-  ws.onmessage = (e) => handle(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (myId) toast('⚠️ Server bilan aloqa uzildi. Sahifani yangilang.');
-    else $('loginError').textContent = "Serverga ulanib bo'lmadi";
-    ws = null;
-  };
+  if (conn?.ready) return send();
+  if (offline) { connectLocal(); return send(); }
+  connectServer(send);
 }
 
 function handle(msg) {
@@ -147,8 +198,21 @@ function showBubble(holder, text) {
   holder.bubbleTimer = setTimeout(() => { holder.bubble.visible = false; }, 6000);
 }
 
+// Yakka rejimda kun vaqtini qo'lda almashtirish tugmasi (serverda vaqtni server boshqaradi)
+const TIMES = [[null, '🕐', 'Haqiqiy vaqt'], [0.04, '🌅', 'Tong'], [0.3, '☀️', 'Kun'], [0.66, '🌇', 'Shom'], [0.85, '🌙', 'Tun']];
+let timeIdx = 0;
+$('btnTime').addEventListener('click', () => {
+  timeIdx = (timeIdx + 1) % TIMES.length;
+  const [v, icon, label] = TIMES[timeIdx];
+  timeOverride = v;
+  $('btnTime').textContent = icon;
+  toast(`${icon} ${label}`);
+});
+
 function onWelcome(msg) {
   myId = msg.id;
+  $('btnTime').hidden = !offline;
+  if (msg.time) timeOffset = msg.time - Date.now();
   me.name = msg.name;
   me.team = msg.team; me.active = msg.active; me.storage = msg.storage;
   me.pos.set(msg.x, heightAt(msg.x, msg.z), msg.z);
@@ -329,7 +393,7 @@ function renderTeam() {
 
 const effects = [];
 function burst(pos, color) {
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), transparent: true, opacity: 0.9, depthWrite: false }));
   m.position.copy(pos);
   scene.add(m);
   effects.push({ life: 0, dur: 0.5, update(k) { m.scale.setScalar(1 + k * 3); m.material.opacity = 0.9 * (1 - k); }, dispose() { scene.remove(m); } });
@@ -704,11 +768,15 @@ function updateWilds(dt, t) {
       p.y = Math.max(heightAt(p.x, p.z), WATER_Y - 0.3);
       w.model.userData.update(t, w.moving);
     }
-    w.label.visible = !fighting && w.model.position.distanceToSquared(me.pos) < 45 * 45;
+    const d2 = w.model.position.distanceToSquared(me.pos);
+    w.model.visible = fighting || d2 < 120 * 120;   // uzoqdagilar chizilmaydi
+    w.model.userData.setOutline?.(d2 < 50 * 50);    // kontur faqat yaqinda
+    w.label.visible = !fighting && d2 < 45 * 45;
   }
 }
 
 const camTarget = new THREE.Vector3();
+const bigColliders = world.colliders.filter((c) => c.r > 1.5);
 const camWanted = new THREE.Vector3();
 function updateCamera(dt) {
   let yaw = camYaw, pitch = camPitch, dist = camDist;
@@ -725,6 +793,17 @@ function updateCamera(dt) {
     camTarget.y + Math.sin(pitch) * dist,
     camTarget.z + Math.cos(yaw) * Math.cos(pitch) * dist,
   );
+  // kamera uy va favvora ichiga kirib qolmasin: to'siqqa yetganda yaqinlashadi
+  for (let k = 1; k <= 12; k++) {
+    const f = k / 12;
+    const px = camTarget.x + (camWanted.x - camTarget.x) * f, pz = camTarget.z + (camWanted.z - camTarget.z) * f;
+    const py = camTarget.y + (camWanted.y - camTarget.y) * f;
+    if (py < 7.5 && bigColliders.some((c) => Math.hypot(px - c.x, pz - c.z) < c.r + 0.4)) {
+      const g = Math.max(0.15, (k - 1) / 12);
+      camWanted.set(camTarget.x + (camWanted.x - camTarget.x) * g, camTarget.y + (camWanted.y - camTarget.y) * g, camTarget.z + (camWanted.z - camTarget.z) * g);
+      break;
+    }
+  }
   const ground = heightAt(camWanted.x, camWanted.z) + 0.8;
   if (camWanted.y < ground) camWanted.y = ground;
   camera.position.lerp(camWanted, 1 - Math.exp(-dt * 10));
@@ -783,6 +862,8 @@ function drawMinimap() {
 
 // ───────────── Asosiy sikl ─────────────
 
+const FOUNTAIN_POS = new THREE.Vector3(FOUNTAIN.x, 0, FOUNTAIN.z);
+const FAR_AWAY = new THREE.Vector3(1e4, 0, 1e4);
 const timer = new THREE.Timer();
 timer.connect(document);
 let lastSend = 0, lastSent = '';
@@ -802,18 +883,26 @@ function loop(now) {
     if (t - lastSend > 0.1) {
       lastSend = t;
       const payload = JSON.stringify({ t: 'move', x: +me.pos.x.toFixed(2), y: +me.pos.y.toFixed(2), z: +me.pos.z.toFixed(2), ry: +me.ry.toFixed(2), moving: me.moving });
-      if (payload !== lastSent && !battle) { ws?.readyState === 1 && ws.send(payload); lastSent = payload; }
+      if (payload !== lastSent && !battle) { net(JSON.parse(payload)); lastSent = payload; }
     }
-    world.sun.position.set(me.pos.x + 40, me.pos.y + 70, me.pos.z + 25);
-    world.sun.target.position.copy(me.pos);
   } else {
     // kirish ekrani orqasida dunyo aylanadi
     const a = t * 0.06;
     camera.position.set(Math.sin(a) * 38, 16, Math.cos(a) * 38);
     camera.lookAt(0, 2, 0);
-    world.sun.position.set(40, 70, 25);
-    world.sun.target.position.set(0, 0, 0);
     updateWilds(dt, t);
+  }
+
+  // ── Kun/tun, yorug'lik, suv, maysa ──
+  const phase = timeOverride ?? dayPhase(Date.now() + timeOffset);
+  const center = me.model ? me.pos : FOUNTAIN_POS;
+  const st = sky.update(phase, camera, center, t);
+  const sunDir = sky.sun.position.clone().sub(center).normalize();
+  world.update(t, dt, st, sunDir, scene.fog);
+  grass.update(t, center, me.model ? me.pos : FAR_AWAY, 0.3 + 0.7 * st.day + 0.12 * st.sunset, scene.fog);
+  if (me.model) {
+    torch.position.set(me.pos.x, me.pos.y + 2.6, me.pos.z);
+    torch.intensity = THREE.MathUtils.smoothstep(st.night, 0.3, 0.8) * 14;
   }
 
   for (let i = effects.length - 1; i >= 0; i--) {
@@ -823,10 +912,14 @@ function loop(now) {
     f.update(k);
     if (k >= 1) { f.dispose(); effects.splice(i, 1); }
   }
-  world.update(t, dt);
-  renderer.render(scene, camera);
+  post.render();
 }
 requestAnimationFrame(loop);
 
 // Sinov va kelajakdagi kengaytmalar uchun
-window.afsona = { me, wilds, others };
+window.afsona = {
+  me, wilds, others,
+  /** Vaqtni qo'lda o'rnatish (0 = tong, 0.35 = tush, 0.7 = shom, 0.85 = yarim tun); null — haqiqiy vaqt */
+  setTime(p) { timeOverride = p; },
+  setCamera(dist, pitch, yaw) { camDist = dist; if (pitch != null) camPitch = pitch; if (yaw != null) camYaw = yaw; },
+};

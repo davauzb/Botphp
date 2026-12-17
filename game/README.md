@@ -10,6 +10,13 @@ npm start
 ```
 Keyin brauzerda oching: **http://localhost:3000**. Do'stlaringiz bilan o'ynash uchun ular ham server manziliga kirishi kerak (masalan, VPS yoki Render/Railway hostingi orqali).
 
+### Yakka rejim (serversiz)
+Server topilmasa yoki sahifa alohida fayl sifatida ochilsa, o'yin to'liq brauzerda ishlaydi: dunyo, jonivorlar va jang o'sha yerda hisoblanadi, boshqa ovchilar o'rnida 5 ta bot yuradi.
+```bash
+npm run build:demo     # → dist/afsonaland.html (bitta mustaqil fayl, ~650 KB)
+```
+Bu faylni istalgan joyda ochish mumkin, internet ham shart emas. Yakka rejimda yuqori o'ng burchakdagi 🕐 tugmasi kun vaqtini almashtiradi: tong, kun, shom va tun. Brauzer manziliga `?offline` qo'shilsa, server bo'lsa ham yakka rejim yoqiladi.
+
 ## Boshqaruv
 | Tugma | Harakat |
 |---|---|
@@ -33,6 +40,16 @@ Keyin brauzerda oching: **http://localhost:3000**. Do'stlaringiz bilan o'ynash u
 
 Telefonda «O'ynash» bosilganda o'yin to'liq ekranga o'tadi (Android). Telefonni yotiq holatda ushlash qulayroq.
 
+## Grafika (A bosqichi)
+- **Toon (cel) shading:** Genshin uslubidagi bosqichli yorug'lik va soyalar
+- **Kontur chiziqlar:** personaj, jonivor va binolar atrofida (yaqin masofada)
+- **Bloom:** fonuslar, kristall, jonivorlarning olovi va yashini porlaydi
+- **Kun va tun tsikli** (10 daqiqa, hamma o'yinchida bir xil vaqt): quyosh chiqishi va botishi, oy, miltillovchi yulduzlar
+- **Tunda:** uy derazalari va fonuslar yonadi, shu'lalar uchadi, qahramon yonida fonus
+- **Maysalar:** o'yinchi atrofida 50 mingga yaqin o't (telefonda 16 ming) shamolda tebranadi va qahramon yurganda egiladi
+- **Suv:** chuqurlikka qarab rang o'zgaradi, qirg'oqda ko'pik, quyosh yaltirog'i
+- Telefonda soyalar, maysa va bloom avtomatik yengillashtiriladi
+
 ## Nimalar bor
 - **Ochiq 3D dunyo «Yashil vodiy»:** tepaliklar, ko'llar, o'rmonlar, tog'lar, qishloq, bulutlar
 - **Multiplayer:** o'yinchilar bir-birini real vaqtda ko'radi, chat yozadi, gap pufakchasi chiqadi
@@ -45,13 +62,18 @@ Telefonda «O'ynash» bosilganda o'yin to'liq ekranga o'tadi (Android). Telefonn
 ## Tuzilishi
 ```
 game/
-├── server/server.js   — HTTP + WebSocket server (o'yin mantig'i, jang, saqlash)
-├── shared/game.js     — umumiy qoidalar: relyef, jonivorlar, jang formulalari
+├── server/server.js   — HTTP + WebSocket server
+├── shared/core.js     — o'yin mantig'i (jang, jonivorlar, botlar) — server va yakka rejim uchun umumiy
+├── shared/game.js     — umumiy qoidalar: relyef, jonivorlar, jang formulalari, kun/tun
+├── scripts/build-demo.mjs — mustaqil HTML yig'uvchi
 └── public/
     ├── index.html, style.css
     └── js/
         ├── main.js    — boshqaruv, kamera, tarmoq, interfeys, jang
-        ├── world.js   — dunyo (relyef, o'rmon, qishloq, osmon)
+        ├── world.js   — dunyo (relyef, suv, o'rmon, qishloq, fonuslar)
+        ├── sky.js     — osmon, kun/tun, yulduzlar, shu'lalar
+        ├── grass.js   — shamoldagi maysalar
+        ├── fx.js      — toon material, kontur chiziq, bloom
         └── models.js  — 3D modellar (qahramon, jonivorlar)
 ```
 

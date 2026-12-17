@@ -98,6 +98,8 @@ button:disabled { opacity: .4; cursor: default; }
 
 body.touch #mobile { display: block; }
 body.touch #btnChat { display: grid; }
+#btnTime { display: grid; }
+#btnTime[hidden] { display: none !important; }
 body.touch.inBattle #mobile, body.inBattle #chat { display: none !important; }
 
 #joy { position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.28); z-index: 6; display: grid; place-items: center; transition: background .15s; }

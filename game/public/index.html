@@ -7,8 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Afsonaland — ochiq dunyo</title>
+  <meta name="claude:search" content="Afsonaland — brauzerda o'ynaladigan ochiq dunyoli 3D o'yin: sehrli jonivorlarni topib, ular bilan navbatma-navbat jang qilib, tutib olasiz. Anime uslubidagi grafika, kun va tun almashinuvi, shamolda tebranadigan maysalar, ko'llar va qishloq. Kompyuterda klaviatura, telefonda joystik bilan boshqariladi. Jonivor yig'ish janridagi MMORPG prototipi.">
   <link rel="stylesheet" href="/style.css">
-  <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js", "three/addons/": "/lib/three-addons/" } }</script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -23,6 +24,7 @@
       <div id="starters"></div>
       <button id="playBtn" class="primary">O'ynash ▶</button>
       <div id="loginError" class="error"></div>
+      <p class="hint" id="modeNote"></p>
       <p class="hint">Avval o'ynagan bo'lsangiz — o'sha ismni yozing, jamoangiz saqlangan.</p>
     </div>
   </div>
@@ -35,6 +37,7 @@
     </div>
     <div id="topRight">
       <div class="row-top">
+        <button id="btnTime" class="mbtn small" aria-label="Vaqt" title="Kun vaqtini almashtirish" hidden>🕐</button>
         <button id="btnChat" class="mbtn small" aria-label="Chat">💬</button>
         <div id="online" class="panel small">👥 0</div>
       </div>
