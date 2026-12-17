@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Afsonaland — ochiq dunyo</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Kirish oynasi -->
+  <div id="login" class="overlay">
+    <div class="panel login-panel">
+      <h1>🌍 <span>Afsonaland</span></h1>
+      <p class="sub">Ochiq dunyo. Sehrli jonivorlar. Do'stlar bilan birga sarguzasht.</p>
+      <input id="nameInput" maxlength="16" placeholder="Ovchi ismingiz" autocomplete="off">
+      <h3>Birinchi jonivoringizni tanlang</h3>
+      <div id="starters"></div>
+      <button id="playBtn" class="primary">O'ynash ▶</button>
+      <div id="loginError" class="error"></div>
+      <p class="hint">Avval o'ynagan bo'lsangiz — o'sha ismni yozing, jamoangiz saqlangan.</p>
+    </div>
+  </div>
+
+  <!-- O'yin interfeysi -->
+  <div id="hud" hidden>
+    <div id="teamPanel" class="panel small">
+      <div class="title">🐾 Jamoa <span id="storageInfo"></span></div>
+      <div id="team"></div>
+    </div>
+    <div id="topRight">
+      <div id="online" class="panel small">👥 0</div>
+      <canvas id="minimap" width="170" height="170"></canvas>
+    </div>
+    <div id="prompt" hidden></div>
+    <div id="chat" class="panel small">
+      <div id="chatLog"></div>
+      <input id="chatInput" maxlength="200" placeholder="Enter — xabar yozish" autocomplete="off">
+    </div>
+    <div id="help">WASD — yurish · Shift — yugurish · Space — sakrash · Sichqonchani torting — kamera · G'ildirak — yaqinlashish · E — harakat</div>
+  </div>
+
+  <!-- Jang oynasi -->
+  <div id="battle" hidden>
+    <div class="bcard enemy">
+      <div class="bname" id="bEnemyName"></div>
+      <div class="bar"><div id="bEnemyHp"></div></div>
+      <div class="bhp" id="bEnemyHpText"></div>
+    </div>
+    <div class="bcard mine">
+      <div class="bname" id="bMineName"></div>
+      <div class="bar"><div id="bMineHp"></div></div>
+      <div class="bhp" id="bMineHpText"></div>
+    </div>
+    <div id="bBottom" class="panel">
+      <div id="bLog"></div>
+      <div id="bActions"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

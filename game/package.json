@@ -1,0 +1,14 @@
+{
+  "name": "afsonaland",
+  "version": "0.1.0",
+  "description": "Afsonaland — ochiq dunyoli 3D MMORPG prototipi",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
+  }
+}
